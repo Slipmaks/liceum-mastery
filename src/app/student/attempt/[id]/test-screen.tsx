@@ -9,7 +9,7 @@ import { FormError } from "@/components/form-error";
 import { SheetStrip, type CellState } from "@/components/sheet-strip";
 import { cn } from "@/lib/utils";
 import type { AnswerResponse, StudentQuestion } from "@/lib/questions";
-import type { AttemptState } from "@/lib/attempt";
+import type { AttemptState, LockReason } from "@/lib/attempt";
 import { openAttempt, pollAttempt, saveAnswer, submitAttempt } from "../../actions";
 
 const LETTERS = ["А", "Б", "В", "Г", "Д", "Е", "Є", "Ж"];
@@ -20,6 +20,15 @@ const HINT: Partial<Record<StudentQuestion["type"], string>> = {
   many: "Можна позначити кілька варіантів.",
   match: "Позначте одну літеру в кожному рядку. Повторне натискання знімає позначку.",
   order: "Розташуйте кнопками ↑ і ↓ або підтвердьте поточний порядок.",
+};
+
+// Said to the student on the lock screen; the teacher sees the same event in the monitor (PRODUCT.md › Anti-cheat).
+const LOCK_REASON: Record<LockReason, string> = {
+  hidden: "Ви згорнули тест або перейшли в іншу вкладку чи застосунок.",
+  pagehide: "Сторінку тесту було закрито.",
+  reopen: "Тест відкрили ще раз: після оновлення сторінки, у новій вкладці або після виходу з тесту.",
+  fullscreen_exit: "Ви вийшли з повноекранного режиму.",
+  second_device: "У ваш акаунт увійшли з іншого пристрою.",
 };
 
 // Fullscreen is asked for on desktop only; iPhone Safari has no Fullscreen API (PRODUCT.md › Anti-cheat).
@@ -48,6 +57,9 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
   const [sheetOpen, setSheetOpen] = useState(false);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [locked, setLocked] = useState(initial.status === "locked");
+  const [lockReason, setLockReason] = useState(initial.lockReason);
+  // Bumped by every local lock: a reply to a request sent before it is stale and must not unlock the screen.
+  const lockSeq = useRef(0);
   const [unlockedNotice, setUnlockedNotice] = useState(false);
   const [orderNotice, setOrderNotice] = useState(false);
   const [pollOffline, setPollOffline] = useState(false);
@@ -63,10 +75,12 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
   const wasSheetOpen = useRef(false);
 
   const apply = useCallback(
-    (s: AttemptState) => {
+    (s: AttemptState, seq: number) => {
       setPollOffline(false);
       if (s.status === "finished") router.refresh();
+      else if (s.status === "in_progress" && seq !== lockSeq.current) return;
       else {
+        if (s.status === "locked") setLockReason(r => s.lockReason ?? r);
         setLocked(prev => {
           if (prev && s.status !== "locked") setUnlockedNotice(true);
           else if (s.status === "locked") setUnlockedNotice(false);
@@ -77,7 +91,11 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
     [router],
   );
   // At 00:00 ask the server (it finalises the attempt); a failed ask means we are offline, and the screen says so.
-  const left = useCountdown(initial.remainingMs, () => !preview && pollAttempt(attemptId).then(apply, () => setPollOffline(true)));
+  const poll = useCallback(() => {
+    const seq = lockSeq.current;
+    pollAttempt(attemptId).then(s => apply(s, seq), () => setPollOffline(true));
+  }, [attemptId, apply]);
+  const left = useCountdown(initial.remainingMs, () => !preview && poll());
   const submit = () =>
     startSubmit(async () => {
       setSubmitFailed(false);
@@ -94,15 +112,18 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
   useEffect(() => {
     if (preview || opened.current) return;
     opened.current = true;
-    openAttempt(attemptId).then(apply);
+    const seq = lockSeq.current;
+    openAttempt(attemptId).then(s => apply(s, seq), () => setPollOffline(true));
   }, [attemptId, apply, preview]);
 
   // Anti-cheat: every event goes to the server; the ones that lock also lock the screen at once.
   useEffect(() => {
     if (preview) return;
     const send = (type: string) => navigator.sendBeacon(`/student/attempt/${attemptId}/event`, type);
-    const lock = (type: string) => {
+    const lock = (type: LockReason) => {
       send(type);
+      lockSeq.current++;
+      setLockReason(type);
       setUnlockedNotice(false);
       setLocked(true);
     };
@@ -156,9 +177,23 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
   // While locked, wait for the teacher's «Дозволити продовжити» (the monitor polls every 5 s too).
   useEffect(() => {
     if (!locked) return;
-    const id = setInterval(() => pollAttempt(attemptId).then(apply, () => setPollOffline(true)), 5000);
+    const id = setInterval(poll, 5000);
     return () => clearInterval(id);
-  }, [locked, attemptId, apply]);
+  }, [locked, poll]);
+
+  // An Android back gesture is a client-side navigation: no pagehide, no hidden, the test just closes and coming back
+  // is a reopen. Keep one history entry of our own; going "back" opens the sheet at the finish step instead.
+  useEffect(() => {
+    if (preview) return;
+    history.pushState({ examGuard: true }, "");
+    const onPop = () => {
+      history.pushState({ examGuard: true }, "");
+      setSheetOpen(true);
+      setConfirmSubmit(true);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [preview]);
 
   const closeSheet = useCallback(() => {
     setSheetOpen(false);
@@ -205,8 +240,9 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
     if (preview) return pending.current.clear();
     for (const [qid, r] of pending.current) {
       try {
+        const seq = lockSeq.current;
         const s = await saveAnswer(attemptId, qid, r);
-        apply(s);
+        apply(s, seq);
         // Not in progress means the server refused it (locked or finished): keep it queued, it goes after the unlock.
         if (s.status !== "in_progress") {
           setUnsaved(true);
@@ -248,16 +284,19 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
   const last = q === questions.length - 1;
 
   const timerBand = left < 60 ? "critical" : left < 300 ? "warning" : "normal";
+  // One-off notices come before the timer band, so the band text cannot swallow «Вчитель дозволив продовжити».
   const liveStatus = locked
-    ? "Тест призупинено. Усі попередні відповіді збережено. Зверніться до вчителя."
-    : timerBand === "critical"
-      ? "Залишилось менше однієї хвилини."
-      : timerBand === "warning"
-        ? "Залишилось менше 5 хвилин."
-        : unlockedNotice
-          ? "Вчитель дозволив продовжити тест."
-          : orderNotice
-            ? "Порядок зафіксовано."
+    ? ["Тест призупинено.", lockReason && LOCK_REASON[lockReason], unsaved ? "Не всі відповіді ще збережено." : "Усі попередні відповіді збережено.", "Зверніться до вчителя."]
+        .filter(Boolean)
+        .join(" ")
+    : unlockedNotice
+      ? "Вчитель дозволив продовжити тест."
+      : orderNotice
+        ? "Порядок зафіксовано."
+        : timerBand === "critical"
+          ? "Залишилось менше однієї хвилини."
+          : timerBand === "warning"
+            ? "Залишилось менше 5 хвилин."
             : "";
 
   const set = (r: AnswerResponse | null) => {
@@ -291,6 +330,7 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
             <Lock className="size-6" aria-hidden />
           </span>
           <h1 className="text-2xl font-semibold">Тест призупинено</h1>
+          {lockReason && <p className="max-w-xs text-pretty text-foreground">{LOCK_REASON[lockReason]}</p>}
           <p className="max-w-xs text-pretty text-muted-foreground">Зверніться до вчителя, щоб він дозволив продовжити.</p>
         </div>
         <Timer seconds={left} />

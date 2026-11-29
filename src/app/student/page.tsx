@@ -44,7 +44,7 @@ async function Home() {
   const [mine, grants, qCounts] = ids.length
     ? await db.batch([
         db
-          .select({ assignmentId: attempts.assignmentId, status: attempts.status })
+          .select({ assignmentId: attempts.assignmentId, status: attempts.status, opened: attempts.opened })
           .from(attempts)
           .where(and(eq(attempts.studentId, me.id), inArray(attempts.assignmentId, ids))),
         db
@@ -65,9 +65,13 @@ async function Home() {
     .map(a => {
       const tries = mine.filter(t => t.assignmentId === a.id);
       const allowed = 1 + (grants.find(g => g.assignmentId === a.id)?.n ?? 0);
-      const resume = tries.some(t => t.status !== "finished");
+      const current = tries.find(t => t.status !== "finished");
+      const resume = !!current;
+      // Opening an attempt that was already opened is a reopen, and the server locks it (PRODUCT.md › Anti-cheat).
+      const paused = current?.status === "locked";
+      const wouldLock = current?.status === "in_progress" && current.opened;
       const done = !resume && tries.length >= allowed;
-      return { a, tries, resume, done, qCount: qCountByTest.get(a.testId) ?? 0 };
+      return { a, tries, resume, paused, wouldLock, done, qCount: qCountByTest.get(a.testId) ?? 0 };
     })
     .sort((x, y) => Number(x.done) - Number(y.done));
 
@@ -85,7 +89,7 @@ async function Home() {
         <p className="text-muted-foreground">Відкритих тестів поки немає. Тест з’явиться тут, коли вчитель його відкриє.</p>
       ) : (
         <ul className="grid gap-3">
-          {items.map(({ a, tries, resume, done, qCount }) => (
+          {items.map(({ a, tries, resume, paused, wouldLock, done, qCount }) => (
             <li key={a.id} className="grid gap-3 rounded-lg border bg-card p-4">
               <div className="grid gap-0.5">
                 <p className="text-sm text-muted-foreground">{a.subject}</p>
@@ -98,12 +102,30 @@ async function Home() {
                 <Badge className="bg-success-soft text-success">Здано</Badge>
               ) : (
                 <div className="grid gap-2.5">
-                  <p className="text-sm text-muted-foreground">Таймер не зупиняється · не перемикайте вкладки й не оновлюйте сторінку під час тесту.</p>
-                  {resume ? (
+                  <p className="text-sm text-pretty text-muted-foreground">
+                    {paused
+                      ? "Тест призупинено. Попросіть вчителя дозволити продовжити — після цього тест відкриється сам."
+                      : "Таймер не зупиняється · не перемикайте вкладки й не оновлюйте сторінку під час тесту."}
+                  </p>
+                  {wouldLock ? (
+                    <ConfirmForm
+                      action={startAttempt}
+                      variant="default"
+                      title="Повернутися до тесту?"
+                      message="Тест уже відкривали, тому його буде призупинено, доки вчитель не дозволить продовжити. Збережені відповіді нікуди не зникнуть, а час іде далі."
+                      confirmLabel="Повернутися до тесту"
+                      pendingLabel="Відкриваю тест…"
+                    >
+                      <input type="hidden" name="assignment" value={a.id} />
+                      <Button type="submit" className="h-12 w-full text-base">
+                        Продовжити
+                      </Button>
+                    </ConfirmForm>
+                  ) : resume ? (
                     <form action={startAttempt}>
                       <input type="hidden" name="assignment" value={a.id} />
                       <SubmitButton className="h-12 w-full text-base" pendingLabel="Відкриваю тест…">
-                        Продовжити
+                        {paused ? "До тесту" : "Продовжити"}
                       </SubmitButton>
                     </form>
                   ) : (

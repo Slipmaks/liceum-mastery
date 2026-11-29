@@ -1,9 +1,10 @@
 "use client";
-// Monitor table: DESIGN.md › Class table, Cheating flag. Refreshes from the server every 5 s (no WebSockets).
+// Monitor table: DESIGN.md › Class table, Cheating flag. Polls the server every 5 s (no WebSockets).
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock, LockOpen, TriangleAlert } from "lucide-react";
+import { Lock, LockOpen, TriangleAlert, WifiOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -12,23 +13,10 @@ import { ActionForm } from "@/components/action-form";
 import { ConfirmForm } from "@/components/confirm-form";
 import { SubmitButton } from "@/components/submit-button";
 import { cn } from "@/lib/utils";
-import { closeAssignment, unlockAttempt } from "../../actions";
+import type { MonitorRow, MonitorStatus, MonitorView } from "@/lib/staff";
+import { closeAssignment, pollMonitor, unlockAttempt } from "../../actions";
 
-type Status = "locked" | "writing" | "done" | "idle";
-export type MonitorRow = {
-  n: number;
-  name: string;
-  attemptId: number | null;
-  status: Status;
-  answered: boolean[];
-  time: string;
-  flagged: boolean;
-  lastEvent: string | null;
-  more: number;
-  retake: boolean;
-};
-
-const STATUS: Record<Status, { label: string; className: string }> = {
+const STATUS: Record<MonitorStatus, { label: string; className: string }> = {
   locked: { label: "Заблоковано", className: "bg-destructive text-destructive-foreground" },
   writing: { label: "Пише", className: "border-input bg-transparent text-foreground" },
   done: { label: "Здав", className: "bg-success-soft text-success" },
@@ -43,15 +31,40 @@ const FILTERS = [
   { id: "idle", label: "Не почали", test: (s: MonitorRow) => s.status === "idle" },
 ] as const;
 
-export function Monitor(props: { assignmentId: number; canClose: boolean; crumb: string; title: string; meta: string; updated: string; rows: MonitorRow[] }) {
-  const { assignmentId, rows: students } = props;
+type FilterId = (typeof FILTERS)[number]["id"];
+
+export function Monitor(props: { assignmentId: number; canClose: boolean; crumb: string; title: string; meta: string; view: MonitorView }) {
+  const { assignmentId } = props;
   const router = useRouter();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
+  // The filter lives in the URL, so a reload keeps it.
+  const fromUrl = useSearchParams().get("filter");
+  const [filter, setFilter] = useState<FilterId>(FILTERS.find(f => f.id === fromUrl)?.id ?? "all");
+  const pick = (id: FilterId) => {
+    setFilter(id);
+    history.replaceState(null, "", id === "all" ? location.pathname : `?filter=${id}`);
+  };
+
+  // Whatever is newer wins: the last poll, or the page itself after an action revalidated it.
+  const [polled, setPolled] = useState<MonitorView | null>(null);
+  const [offline, setOffline] = useState(false);
+  const view = polled && polled.at > props.view.at ? polled : props.view;
+  const students = view.rows;
 
   useEffect(() => {
-    const id = setInterval(() => router.refresh(), 5000);
+    const tick = () => {
+      if (!navigator.onLine) return setOffline(true);
+      pollMonitor(assignmentId).then(
+        r => {
+          setOffline(false);
+          if ("closed" in r) router.refresh(); // closed by someone else: the page goes to the report
+          else setPolled(r);
+        },
+        () => setOffline(true),
+      );
+    };
+    const id = setInterval(tick, 5000);
     return () => clearInterval(id);
-  }, [router]);
+  }, [assignmentId, router]);
 
   const active = FILTERS.find(f => f.id === filter)!;
   // The table keeps the class-list order, so no row moves under the pointer; locked students surface in the
@@ -62,7 +75,8 @@ export function Monitor(props: { assignmentId: number; canClose: boolean; crumb:
   const writingCount = students.filter(s => s.status === "writing").length;
   const lockedCount = locked.length;
 
-  // The tab says it too, for a teacher who switched to another tab.
+  // The tab says it too, for a teacher in another tab. The server sets it on every render (generateMetadata);
+  // this keeps it current between renders, as polls arrive.
   useEffect(() => {
     const base = document.title.replace(/^\(\d+\) /, "");
     document.title = lockedCount ? `(${lockedCount}) ${base}` : base;
@@ -86,7 +100,10 @@ export function Monitor(props: { assignmentId: number; canClose: boolean; crumb:
           <p className="mt-1 text-sm text-muted-foreground tabular-nums">{props.meta}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-right text-sm text-muted-foreground tabular-nums">оновлено о {props.updated}</p>
+          <p role={offline ? "status" : undefined} className="flex items-center gap-1.5 text-right text-sm text-muted-foreground tabular-nums">
+            {offline && <WifiOff className="size-4 shrink-0" aria-hidden />}
+            {offline ? `Немає з’єднання · дані на ${view.updated}` : `оновлено о ${view.updated}`}
+          </p>
           <Button asChild variant="outline">
             <Link href={`/dashboard/assignments/${assignmentId}/report`}>Звіт</Link>
           </Button>
@@ -116,7 +133,7 @@ export function Monitor(props: { assignmentId: number; canClose: boolean; crumb:
               size="sm"
               variant="outline"
               aria-pressed={filter === f.id}
-              onClick={() => setFilter(f.id)}
+              onClick={() => pick(f.id)}
               className="tabular-nums aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90"
             >
               {f.label}
@@ -201,38 +218,54 @@ export function Monitor(props: { assignmentId: number; canClose: boolean; crumb:
 }
 
 /**
- * Pinned above the class table while it scrolls: who is locked right now, with the unlock. Always present,
- * one row tall when empty, so the first lock does not push the table down under the pointer.
+ * Pinned above the class table while it scrolls: who is locked right now, with the unlock. One row tall when empty,
+ * at most three and a half rows tall when busy (the rest scroll inside, and the cut row shows there is more), so it
+ * never pushes the table far. A student just unlocked keeps their row for a few seconds as «Розблоковано», so the
+ * next button does not slide under the pointer.
  */
 function LockedStrip({ students }: { students: MonitorRow[] }) {
+  const [held, setHeld] = useState<MonitorRow[]>([]);
+  const hold = (s: MonitorRow) => {
+    setHeld(h => [...h.filter(x => x.n !== s.n), s]);
+    setTimeout(() => setHeld(h => h.filter(x => x.n !== s.n)), 6000);
+  };
+  const lockedNs = new Set(students.map(s => s.n));
+  const rows = [...students.map(s => ({ s, done: false })), ...held.filter(s => !lockedNs.has(s.n)).map(s => ({ s, done: true }))].toSorted(
+    (a, b) => a.s.n - b.s.n,
+  );
+
   return (
     <section aria-label="Заблоковані учні" className="sticky top-0 z-10 -mx-1 mt-4 bg-background px-1 py-2">
       <p className="sr-only" aria-live="polite">
         {students.length ? `Заблоковано: ${students.map(s => s.name).join(", ")}` : "Заблокованих немає"}
       </p>
-      {students.length === 0 ? (
+      {rows.length === 0 ? (
         <p className="box-content flex h-12 items-center gap-2 rounded-lg border border-dashed px-3 text-sm text-muted-foreground">
           <Lock className="size-4" aria-hidden />
           Заблокованих немає
         </p>
       ) : (
-        <ul className="grid rounded-lg border border-destructive/30 bg-danger-soft">
-          {students.map(s => (
-            <li key={s.n} className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b border-destructive/15 px-3 py-1.5 last:border-b-0">
-              <Lock className="size-4 shrink-0 text-destructive" aria-hidden />
-              <span className="font-medium">{s.name}</span>
-              <span className="text-sm text-muted-foreground tabular-nums">
+        <ul className="grid max-h-[10.75rem] overflow-y-auto overscroll-contain rounded-lg border border-destructive/30 bg-danger-soft">
+          {rows.map(({ s, done }) => (
+            <li key={s.n} className="flex min-h-12 items-center gap-x-3 border-b border-destructive/15 px-3 py-1.5 last:border-b-0">
+              {done ? <LockOpen className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : <Lock className="size-4 shrink-0 text-destructive" aria-hidden />}
+              <span className={cn("shrink-0 font-medium", done && "text-muted-foreground")}>{s.name}</span>
+              <span className="min-w-0 truncate text-sm text-muted-foreground tabular-nums">
                 {s.answered.filter(Boolean).length}/{s.answered.length} · {s.time}
                 {s.lastEvent && ` · ${s.lastEvent}`}
               </span>
-              {s.attemptId && (
-                <ActionForm action={unlockAttempt} className="ml-auto justify-items-end">
-                  <input type="hidden" name="attempt" value={s.attemptId} />
-                  <SubmitButton size="sm" pendingLabel="Розблоковую…" aria-label={`Дозволити продовжити: ${s.name}`}>
-                    <LockOpen aria-hidden />
-                    Дозволити продовжити
-                  </SubmitButton>
-                </ActionForm>
+              {done ? (
+                <span className="ml-auto shrink-0 text-sm text-muted-foreground">Розблоковано</span>
+              ) : (
+                s.attemptId && (
+                  <ActionForm action={unlockAttempt} onDone={() => hold(s)} className="ml-auto flex shrink-0 flex-row-reverse items-center gap-2">
+                    <input type="hidden" name="attempt" value={s.attemptId} />
+                    <SubmitButton size="sm" pendingLabel="Розблоковую…" aria-label={`Дозволити продовжити: ${s.name}`}>
+                      <LockOpen aria-hidden />
+                      Дозволити продовжити
+                    </SubmitButton>
+                  </ActionForm>
+                )
               )}
             </li>
           ))}

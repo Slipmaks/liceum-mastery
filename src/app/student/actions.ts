@@ -62,7 +62,7 @@ export async function openAttempt(attemptId: number): Promise<AttemptState> {
     .returning({ id: attempts.id });
   if (first) return state;
   await recordEvent(attemptId, "reopen");
-  return { ...state, status: "locked" };
+  return { ...state, status: "locked", lockReason: "reopen" };
 }
 
 /** Polled while locked, to notice the teacher's unlock. */

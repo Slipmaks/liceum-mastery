@@ -92,7 +92,7 @@ Directors and deputies enter a teacher's email and get an **invite link valid fo
 
 An assignment is a test opened to a class: `test + class + whole_class flag + student list`.
 
-- The teacher opens and closes the test **by hand**, during the lesson. Until it is opened, a student does not see the test exists.
+- The teacher opens and closes the test **by hand**, during the lesson. Until it is opened, a student does not see the test exists. Every opening asks for confirmation, naming the class and the number of students, because students see the test at once.
 - If `whole_class` is set, students who join the class later see the test too. Otherwise only the listed students see it.
 - While the test is open, the teacher can add students to the list.
 - A student who was absent gets a **new assignment** for that one student, not a retake.
@@ -131,6 +131,8 @@ Every client event is recorded in `attempt_events` with its time. Pagehide is se
 | copy / cut / paste / context menu attempt | — | ✓ |
 
 - **Locked** means the student sees «Зверніться до вчителя» and the server refuses their answers. The timer keeps running. A teacher who may monitor the attempt presses «Дозволити продовжити», and the unlock is logged as an event too. The locked screen polls every 5 s and returns to the test by itself.
+- **The student is told why.** The locked screen names the event that locked the attempt (left the tab or app, closed the page, reopened the test, left fullscreen, a login from another device), the same event the teacher sees in the monitor. Hiding it would only add anxiety; the list of tracked events is no secret.
+- On `/student`, «Продовжити» on an attempt that was already opened asks first and says the test will be paused until the teacher allows it. A browser «back» (the Android back gesture) inside the test does not leave it: it opens the answer sheet at the finish step.
 - **Switching devices** (a phone died mid-test): the login on the new device is refused and locks the attempt. When the lock came from that second-device login, the unlock also ends the student's sessions, so they can log in on the new device, and the first open there is not a reopen. One unlock is enough. Other unlocks keep the session, so a student who swiped a notification does not have to log in again.
 - **Flagged** («можливе списування») is set automatically on any event and cannot be removed. A teacher can add a comment to it, but the grade stays the teacher's call and the system never zeroes it.
 - Expect flags on honest phone users, for example from a notification shade or an incoming call. The flag is information, not a verdict.
@@ -156,7 +158,7 @@ Without cron, an attempt past its deadline is finalised on the next request that
 ## Teacher views
 
 - **Who sees what.** Admins see every assignment of the school; a teacher sees the assignments of their own tests; a homeroom teacher sees every assignment opened to their class. Only admins and the test's author open and close a test.
-- **Monitor** for an open assignment. It polls every 5 s and shows, per student: status (не почав / пише / заблоковано / здав), answered N of M, event count and the flag. Locked students are pinned in a strip above the table with the unlock button, so rows never reorder under the teacher's pointer. Closing the test asks for confirmation, because it ends every running attempt.
+- **Monitor** for an open assignment. It polls every 5 s and shows, per student: status (не почав / пише / заблоковано / здав), answered N of M, event count and the flag. Locked students are pinned in a strip above the table with the unlock button, so rows never reorder under the teacher's pointer. The strip is at most about three rows tall and scrolls inside; an unlocked student keeps the row for a few seconds as «Розблоковано». The tab title shows the locked count, «(2) Моніторинг». The poll is a server action, not a page refresh: when it fails, the old data stays on screen with «Немає з’єднання · дані на HH:MM:SS». The filter is kept in the URL. Closing the test asks for confirmation, because it ends every running attempt.
 - **Report**: a table of students × questions with points, total, 12-point grade, flag, retake marker, and a bottom row with the % correct for each question (the share of finished students with full points on it). It exports to CSV in UTF-8 with a BOM so Excel shows Cyrillic correctly, with `;` as the separator and decimal commas, as Excel expects in the Ukrainian locale.
 - **Attempt page**: the event log, each answer next to the key, the teacher's comment on the flag, the student's attempts and retake grants.
 

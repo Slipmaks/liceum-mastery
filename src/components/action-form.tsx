@@ -10,9 +10,11 @@ export type ActionResult = { error: string } | void;
 
 type Props = Omit<React.ComponentProps<"form">, "action"> & {
   action: (fd: FormData) => Promise<ActionResult>;
+  /** Called after the action succeeded. */
+  onDone?: () => void;
 };
 
-export function ActionForm({ action, className, children, ...props }: Props) {
+export function ActionForm({ action, onDone, className, children, ...props }: Props) {
   const [error, setError] = useState<string | null>(null);
   return (
     <form
@@ -23,6 +25,7 @@ export function ActionForm({ action, className, children, ...props }: Props) {
         try {
           const r = await action(fd);
           if (r?.error) setError(r.error);
+          else onDone?.();
         } catch (e) {
           unstable_rethrow(e);
           setError("Не вдалося — перевірте з’єднання і спробуйте ще раз.");

@@ -2,19 +2,25 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { and, eq, isNull, notInArray } from "drizzle-orm";
+import { and, count, eq, isNull, notInArray } from "drizzle-orm";
 import { db } from "@/db";
-import { assignmentStudents, students } from "@/db/schema";
+import { assignmentStudents, attempts, students } from "@/db/schema";
 import { requireStaff } from "@/lib/auth";
-import { EVENT_LABEL } from "@/lib/attempt";
-import { getAssignment, loadResults } from "@/lib/staff";
-import { hhmm, mmss, questionsLabel } from "@/lib/format";
+import { getAssignment, monitorView } from "@/lib/staff";
+import { hhmm, questionsLabel } from "@/lib/format";
 import { SubmitButton } from "@/components/submit-button";
 import { addStudents } from "../../actions";
 import { ActionForm } from "@/components/action-form";
-import { Monitor, type MonitorRow } from "./monitor";
+import { Monitor } from "./monitor";
 
-export const metadata: Metadata = { title: "Моніторинг" };
+/** «(2) Моніторинг»: the tab shows how many students wait for an unlock, for a teacher in another tab. */
+export async function generateMetadata({ params }: PageProps<"/dashboard/assignments/[id]">): Promise<Metadata> {
+  const me = await requireStaff();
+  const a = await getAssignment(Number((await params).id), me);
+  if (!a || a.closedAt) return { title: "Моніторинг" };
+  const [{ n }] = await db.select({ n: count() }).from(attempts).where(and(eq(attempts.assignmentId, a.id), eq(attempts.status, "locked")));
+  return { title: n ? `(${n}) Моніторинг` : "Моніторинг" };
+}
 
 export default function MonitorPage({ params }: PageProps<"/dashboard/assignments/[id]">) {
   return (
@@ -29,24 +35,7 @@ async function Live({ params }: Pick<PageProps<"/dashboard/assignments/[id]">, "
   const a = await getAssignment(Number((await params).id), me);
   if (!a) notFound();
   if (a.closedAt) redirect(`/dashboard/assignments/${a.id}/report`);
-  const { questions, rows } = await loadResults(a);
-
-  const view: MonitorRow[] = rows.map(r => {
-    const t = r.attempt;
-    const status = !t ? "idle" : t.status === "finished" ? "done" : t.status === "locked" ? "locked" : "writing";
-    return {
-      n: r.n,
-      name: r.student.name,
-      attemptId: t?.id ?? null,
-      status,
-      answered: questions.map(q => r.points.has(q.id)),
-      time: !t ? "—" : t.finishedAt ? `здав о ${hhmm(t.finishedAt)}` : mmss(t.remainingMs),
-      flagged: !!t?.flagged,
-      lastEvent: r.events[0] ? `${EVENT_LABEL[r.events[0].type]} · ${hhmm(r.events[0].at)}` : null,
-      more: Math.max(0, r.events.length - 1),
-      retake: r.tries > 1,
-    };
-  });
+  const view = await monitorView(a);
 
   const notListed =
     a.canManage && !a.wholeClass
@@ -69,9 +58,8 @@ async function Live({ params }: Pick<PageProps<"/dashboard/assignments/[id]">, "
         canClose={a.canManage}
         crumb={a.subject}
         title={`${a.title} · ${a.className}`}
-        meta={`${questionsLabel(questions.length)} · ліміт ${a.minutes} хв · відкрито о ${hhmm(a.openedAt)}`}
-        updated={new Intl.DateTimeFormat("uk", { timeZone: "Europe/Kyiv", timeStyle: "medium" }).format(new Date())}
-        rows={view}
+        meta={`${questionsLabel(view.questionCount)} · ліміт ${a.minutes} хв · відкрито о ${hhmm(a.openedAt)}`}
+        view={view}
       />
       {notListed.length > 0 && (
         <details className="max-w-xl rounded-lg border bg-card p-4">

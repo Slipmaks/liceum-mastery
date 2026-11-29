@@ -129,12 +129,13 @@ async function Test({ params, searchParams }: PageProps<"/dashboard/tests/[id]">
         <section className="grid gap-3 rounded-lg border bg-card p-4">
           <h2 className="font-semibold">Відкрити для класу</h2>
           {test.status === "draft" && <p className="text-sm text-muted-foreground">Після першого відкриття тест не можна буде змінити.</p>}
-          <ClassPicker key={String(sp.class ?? "")} testId={id} classes={classList} value={String(sp.class ?? "")} />
-          {picked ? (
-            <OpenForm testId={id} classId={picked.id} classTitle={picked.name} schoolId={me.schoolId} empty={!!sp.empty} isDraft={test.status === "draft"} />
-          ) : (
-            sp.class && <p className="text-sm text-muted-foreground">Цього класу вже немає. Оберіть інший.</p>
-          )}
+          <ClassPicker key={String(sp.class ?? "")} testId={id} classes={classList} value={String(sp.class ?? "")}>
+            {picked ? (
+              <OpenForm testId={id} classId={picked.id} classTitle={picked.name} schoolId={me.schoolId} empty={!!sp.empty} isDraft={test.status === "draft"} />
+            ) : (
+              sp.class && <p className="text-sm text-muted-foreground">Цього класу вже немає. Оберіть інший.</p>
+            )}
+          </ClassPicker>
         </section>
       )}
 

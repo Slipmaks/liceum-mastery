@@ -4,38 +4,55 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { ConfirmForm } from "@/components/confirm-form";
 import { FormError } from "@/components/form-error";
-import { ActionForm } from "@/components/action-form";
-import { SubmitButton } from "@/components/submit-button";
 import { studentsLabel } from "@/lib/format";
 import { openTest } from "../../actions";
 
-/** Switching the class reloads the roster at once, so the list shown and the class opened never disagree. */
-export function ClassPicker({ testId, classes, value }: { testId: number; classes: { id: number; name: string }[]; value: string }) {
+/**
+ * Switching the class reloads the roster at once, so the list shown and the class opened never disagree. While the
+ * new roster loads, the form below (children) is inert: its button still names the previous class.
+ */
+export function ClassPicker({
+  testId,
+  classes,
+  value,
+  children,
+}: {
+  testId: number;
+  classes: { id: number; name: string }[];
+  value: string;
+  children?: React.ReactNode;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
-    <label className="grid w-fit gap-1.5 text-sm">
-      Клас
-      <Select
-        name="class"
-        defaultValue={value}
-        aria-busy={pending || undefined}
-        onChange={e => start(() => router.replace(`/dashboard/tests/${testId}?class=${e.target.value}`, { scroll: false }))}
-        className="min-w-40"
-      >
-        <option value="" disabled>
-          Оберіть клас
-        </option>
-        {classes.map(c => (
-          <option key={c.id} value={c.id}>
-            {c.name}
+    <>
+      <label className="grid w-fit gap-1.5 text-sm">
+        Клас
+        <Select
+          name="class"
+          defaultValue={value}
+          aria-busy={pending || undefined}
+          onChange={e => start(() => router.replace(`/dashboard/tests/${testId}?class=${e.target.value}`, { scroll: false }))}
+          className="min-w-40"
+        >
+          <option value="" disabled>
+            Оберіть клас
           </option>
-        ))}
-      </Select>
-      {pending && <span className="text-muted-foreground">Завантажую список учнів…</span>}
-    </label>
+          {classes.map(c => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </Select>
+        {pending && <span className="text-muted-foreground">Завантажую список учнів…</span>}
+      </label>
+      <div inert={pending} aria-busy={pending || undefined} className={cn(pending && "opacity-50")}>
+        {children}
+      </div>
+    </>
   );
 }
 
@@ -115,38 +132,22 @@ export function OpenFormClient({ testId, classId, classTitle, roster, empty, isD
     </>
   );
 
-  if (isDraft) {
-    return (
-      <ConfirmForm
-        action={openTest}
-        variant="default"
-        className="grid gap-3 border-t pt-3"
-        title={`Відкрити тест для ${classTitle}?`}
-        message={`${who} Після першого відкриття тест не можна буде змінити — редагувати можна лише копію.`}
-        confirmLabel={label}
-        pendingLabel="Відкриваю…"
-        onBeforeOpen={valid}
-      >
-        {fields}
-        <Button type="submit" className="w-fit">
-          {label}
-        </Button>
-      </ConfirmForm>
-    );
-  }
-
+  // Every open asks first and names the class and the count: students see the test the moment it opens.
   return (
-    <ActionForm
+    <ConfirmForm
       action={openTest}
-      onSubmit={e => {
-        if (!valid()) e.preventDefault();
-      }}
-      className="justify-items-stretch gap-3 border-t pt-3"
+      variant="default"
+      className="grid gap-3 border-t pt-3"
+      title={`Відкрити тест для ${classTitle}?`}
+      message={`${who} ${isDraft ? "Після першого відкриття тест не можна буде змінити — редагувати можна лише копію." : "Учні побачать тест одразу."}`}
+      confirmLabel={label}
+      pendingLabel="Відкриваю…"
+      onBeforeOpen={valid}
     >
       {fields}
-      <SubmitButton className="w-fit" pendingLabel="Відкриваю…">
+      <Button type="submit" className="w-fit">
         {label}
-      </SubmitButton>
-    </ActionForm>
+      </Button>
+    </ConfirmForm>
   );
 }

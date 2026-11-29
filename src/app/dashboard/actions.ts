@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { assignmentStudents, assignments, attemptEvents, attempts, classes, questions, retakeGrants, sessions, students, subjects, tests } from "@/db/schema";
 import { requireStaff } from "@/lib/auth";
 import { finalizeDue } from "@/lib/attempt";
-import { canOpen, getAssignment, schoolSubjects } from "@/lib/staff";
+import { canOpen, getAssignment, monitorView, schoolSubjects, type MonitorView } from "@/lib/staff";
 import { parseDraft, problems } from "@/lib/draft";
 import type { ActionResult } from "@/components/action-form";
 
@@ -73,6 +73,16 @@ export async function closeAssignment(fd: FormData): Promise<ActionResult> {
   await db.update(assignments).set({ closedAt: sql`now()` }).where(and(eq(assignments.id, a.id), isNull(assignments.closedAt)));
   await finalizeDue(eq(attempts.assignmentId, a.id));
   redirect(`/dashboard/assignments/${a.id}/report`);
+}
+
+/**
+ * The monitor's 5 s poll. A plain action instead of router.refresh(): a failed refresh makes Next fall back to a full
+ * page load, which offline ends on the browser's error page. A failed call here just leaves the old data on screen.
+ */
+export async function pollMonitor(assignmentId: number): Promise<MonitorView | { closed: true }> {
+  const me = await requireStaff();
+  const a = await getAssignment(assignmentId, me);
+  return a && !a.closedAt ? monitorView(a) : { closed: true };
 }
 
 /** The attempt and its assignment, or null when it is gone or the caller may not watch it. */

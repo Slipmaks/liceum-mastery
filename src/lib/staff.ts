@@ -7,7 +7,8 @@ import {
   type AttemptEventType,
 } from "@/db/schema";
 import type { Staff } from "@/lib/auth";
-import { finalizeDue } from "@/lib/attempt";
+import { EVENT_LABEL, finalizeDue } from "@/lib/attempt";
+import { hhmm, mmss } from "@/lib/format";
 import { grade12 } from "@/lib/questions";
 import type { Rank } from "@/lib/staff-labels";
 
@@ -191,4 +192,45 @@ export async function schoolTeachers(schoolId: number) {
   const list = await db.select({ id: users.id, name: users.name }).from(users).where(and(eq(users.schoolId, schoolId), isNull(users.archivedAt)));
   const collator = new Intl.Collator("uk");
   return list.sort((a, b) => collator.compare(a.name, b.name));
+}
+
+export type MonitorStatus = "locked" | "writing" | "done" | "idle";
+export type MonitorRow = {
+  n: number;
+  name: string;
+  attemptId: number | null;
+  status: MonitorStatus;
+  answered: boolean[];
+  time: string;
+  flagged: boolean;
+  lastEvent: string | null;
+  more: number;
+  retake: boolean;
+};
+export type MonitorView = { rows: MonitorRow[]; questionCount: number; updated: string; at: number };
+
+/** One snapshot of the live monitor: the page renders it first, then pollMonitor sends a fresh one every 5 s. */
+export async function monitorView(a: Assignment): Promise<MonitorView> {
+  const { questions, rows } = await loadResults(a);
+  const now = new Date();
+  return {
+    at: now.getTime(),
+    questionCount: questions.length,
+    updated: new Intl.DateTimeFormat("uk", { timeZone: "Europe/Kyiv", timeStyle: "medium" }).format(now),
+    rows: rows.map(r => {
+      const t = r.attempt;
+      return {
+        n: r.n,
+        name: r.student.name,
+        attemptId: t?.id ?? null,
+        status: !t ? "idle" : t.status === "finished" ? "done" : t.status === "locked" ? "locked" : "writing",
+        answered: questions.map(q => r.points.has(q.id)),
+        time: !t ? "—" : t.finishedAt ? `здав о ${hhmm(t.finishedAt)}` : mmss(t.remainingMs),
+        flagged: !!t?.flagged,
+        lastEvent: r.events[0] ? `${EVENT_LABEL[r.events[0].type]} · ${hhmm(r.events[0].at)}` : null,
+        more: Math.max(0, r.events.length - 1),
+        retake: r.tries > 1,
+      };
+    }),
+  };
 }
