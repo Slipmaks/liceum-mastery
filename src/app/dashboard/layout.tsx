@@ -8,12 +8,14 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { isAdmin } from "@/lib/staff";
 import { LogoutButton } from "@/components/logout-button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Nav, type Section } from "./nav";
 
 export default function StaffLayout({ children }: LayoutProps<"/dashboard">) {
   return (
     <div className="flex min-h-dvh">
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
+      {/* Sticky at viewport height, so the footer (name, logout, theme) stays in view on long pages. */}
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
         <div className="px-5 pt-5 pb-6">
           <p className="font-semibold text-sidebar-accent-foreground">Liceum Mastery</p>
           <Suspense>
@@ -46,10 +48,11 @@ export default function StaffLayout({ children }: LayoutProps<"/dashboard">) {
               <LogoutButton />
             </div>
           </div>
-          <div className="px-1 py-1.5">
+          <div className="flex items-start gap-1 px-1 py-1.5">
             <Suspense fallback={<Nav className="flex-row flex-wrap px-0" />}>
               <StaffNav className="flex-row flex-wrap px-0" />
             </Suspense>
+            <ThemeToggle className="ml-auto" />
           </div>
         </header>
         <main className="px-4 py-6 lg:px-8">{children}</main>
@@ -93,8 +96,9 @@ async function Me() {
         {me.name}
       </Link>
       <p className="text-muted-foreground">{me.title}</p>
-      <div className="-ml-2.5 mt-2">
+      <div className="-ml-2.5 mt-2 flex items-center justify-between">
         <LogoutButton />
+        <ThemeToggle />
       </div>
     </>
   );

@@ -188,11 +188,11 @@ UI text is Ukrainian throughout. Numbers (timer, counts, cell numbers, times) al
 - The answer-sheet cell as the recurring signature.
 - Flat, hairline-ruled surfaces; no shadows doing structural work.
 - No animation on the test screen.
-- Light and dark follow the system (`prefers-color-scheme`), with no in-app toggle.
+- Light and dark follow the system by default. A theme toggle (system → light → dark, `ThemeToggle`) sits in the staff sidebar footer, the staff mobile nav row and the student home header; never on the test screen. The choice lives in `localStorage`, and an inline script in `layout.tsx` resolves it to `<html data-theme>` before first paint.
 
 ## Colors
 
-A near-neutral cool-blue paper and graphite palette carrying one ink accent and three status hues. Canonical values are OKLCH in `src/app/globals.css`; dark-mode equivalents live in the same file under `@media (prefers-color-scheme: dark)` and in the sidecar.
+A near-neutral cool-blue paper and graphite palette carrying one ink accent and three status hues. Canonical values are OKLCH in `src/app/globals.css`; dark-mode equivalents live in the same file under `:root[data-theme="dark"]` and in the sidecar.
 
 ### Primary
 - **Ballpoint Ink** (`ballpoint-ink`): answered sheet cells, inked answer marks, the matching-grid cross, the selected-option border, the caret, and the one primary action per view («Далі», «Дозволити продовжити»).
@@ -292,7 +292,7 @@ Teacher sidebar: Lucide icon plus label, 14px; the current section gets a `sideb
 - **Do** switch the timer to amber below 5 minutes and red below 1 minute.
 - **Do** keep the class table in class-list order and pin locked students in the strip above it, each with «Дозволити продовжити».
 - **Do** write all UI text in Ukrainian.
-- **Do** define every colour as a token in `globals.css` with a dark-mode value under `prefers-color-scheme`.
+- **Do** define every colour as a token in `globals.css` with a dark-mode value under `:root[data-theme="dark"]`.
 
 ### Don't:
 - **Don't** use ballpoint blue for anything but the student's mark, the current-cell outline, focus, or the primary action.

@@ -13,7 +13,7 @@ Audience and job:
 - A student aged 14–17 on their own phone in a classroom answers 12 NMT-format questions under a server timer. They have one attempt, and switching apps locks it.
 - A teacher on a laptop in the same room watches 25–30 students live. They spot who is locked or flagged and unlock them.
 
-Constraints: UI text is Ukrainian. Use shadcn/ui (radix-vega), Tailwind 4, Inter and Lucide. The test has no animation. The timer turns amber at 5 min and red at 1 min. Dark mode follows the system. Correct answers never reach the client.
+Constraints: UI text is Ukrainian. Use shadcn/ui (radix-vega), Tailwind 4, Inter and Lucide. The test has no animation. The timer turns amber at 5 min and red at 1 min. Dark mode follows the system unless the user picks a theme. Correct answers never reach the client.
 
 ## Direction contract
 

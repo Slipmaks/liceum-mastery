@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmForm } from "@/components/confirm-form";
 import { LogoutButton } from "@/components/logout-button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { SubmitButton } from "@/components/submit-button";
 import { startAttempt } from "./actions";
 
@@ -82,7 +83,10 @@ async function Home() {
           <p className="text-sm text-muted-foreground">{cls.name}</p>
           <h1 className="text-2xl font-semibold">{me.name}</h1>
         </div>
-        <LogoutButton className="h-12 px-3 text-base" />
+        <div className="flex shrink-0 items-center gap-1">
+          <ThemeToggle className="size-12" />
+          <LogoutButton className="h-12 px-3 text-base" />
+        </div>
       </header>
 
       {items.length === 0 ? (

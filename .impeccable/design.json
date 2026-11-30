@@ -363,7 +363,7 @@
         "value": "1024px"
       }
     ],
-    "colorScheme": "system (prefers-color-scheme); dark values in colorMeta.*.dark"
+    "colorScheme": "system by default, user override via ThemeToggle (<html data-theme>); dark values in colorMeta.*.dark"
   },
   "components": [
     {
@@ -449,7 +449,7 @@
       "The answer-sheet cell as the recurring signature.",
       "Flat, hairline-ruled surfaces; no shadows doing structural work.",
       "No animation on the test screen.",
-      "Light and dark follow the system (`prefers-color-scheme`), with no in-app toggle."
+      "Light and dark follow the system by default. A theme toggle (system → light → dark, `ThemeToggle`) sits in the staff sidebar footer, the staff mobile nav row and the student home header; never on the test screen. The choice lives in `localStorage`, and an inline script in `layout.tsx` resolves it to `<html data-theme>` before first paint."
     ],
     "rules": [
       {
@@ -485,7 +485,7 @@
       "**Do** switch the timer to amber below 5 minutes and red below 1 minute.",
       "**Do** sort the class locked, then flagged, then by name, and give locked rows the inline unlock action.",
       "**Do** write all UI text in Ukrainian.",
-      "**Do** define every colour as a token in `globals.css` with a dark-mode value under `prefers-color-scheme`."
+      "**Do** define every colour as a token in `globals.css` with a dark-mode value under `:root[data-theme=\"dark\"]`."
     ],
     "donts": [
       "**Don't** use ballpoint blue for anything but the student's mark, the current-cell outline, focus, or the primary action.",
