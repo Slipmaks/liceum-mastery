@@ -46,7 +46,12 @@ async function Attempt({ params }: Pick<PageProps<"/student/attempt/[id]">, "par
   if (!state) notFound();
 
   const [a] = await db
-    .select({ testId: tests.id, title: tests.title, subject: subjects.name, shuffle: attempts.shuffle })
+    .select({
+      testId: tests.id,
+      title: tests.title,
+      subject: subjects.name,
+      shuffle: attempts.shuffle,
+    })
     .from(attempts)
     .innerJoin(assignments, eq(assignments.id, attempts.assignmentId))
     .innerJoin(tests, eq(tests.id, assignments.testId))
@@ -80,13 +85,23 @@ async function Attempt({ params }: Pick<PageProps<"/student/attempt/[id]">, "par
   }
 
   const qs = await db.select().from(questions).where(eq(questions.testId, a.testId));
-  const byId = new Map(qs.map(q => [q.id, q]));
+  const byId = new Map(qs.map((q) => [q.id, q]));
   // The correct answers are stripped here: only forStudent() output reaches the browser.
-  const view = a.shuffle.questions.flatMap(qid => (byId.has(qid) ? [forStudent(byId.get(qid)!, a.shuffle.options[qid])] : []));
+  const view = a.shuffle.questions.flatMap((qid) =>
+    byId.has(qid) ? [forStudent(byId.get(qid)!, a.shuffle.options[qid])] : [],
+  );
   const saved = await db
     .select({ questionId: answers.questionId, response: answers.response })
     .from(answers)
-    .where(and(eq(answers.attemptId, id), inArray(answers.questionId, qs.map(q => q.id))));
+    .where(
+      and(
+        eq(answers.attemptId, id),
+        inArray(
+          answers.questionId,
+          qs.map((q) => q.id),
+        ),
+      ),
+    );
 
   return (
     <TestScreen
@@ -94,7 +109,9 @@ async function Attempt({ params }: Pick<PageProps<"/student/attempt/[id]">, "par
       subject={a.subject}
       title={a.title}
       questions={view}
-      initialAnswers={Object.fromEntries(saved.map(s => [s.questionId, s.response as AnswerResponse]))}
+      initialAnswers={Object.fromEntries(
+        saved.map((s) => [s.questionId, s.response as AnswerResponse]),
+      )}
       initial={state}
     />
   );

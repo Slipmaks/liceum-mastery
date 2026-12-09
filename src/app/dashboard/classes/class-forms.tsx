@@ -4,7 +4,14 @@ import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FormError, FormStatus } from "@/components/form-error";
 import { ClassFields } from "./class-fields";
-import { addStudentsState, createClassState, updateClassState, type AddStudentsState, type CreateClassState, type UpdateClassState } from "./actions";
+import {
+  addStudentsState,
+  createClassState,
+  updateClassState,
+  type AddStudentsState,
+  type CreateClassState,
+  type UpdateClassState,
+} from "./actions";
 
 type TeacherOption = { id: number; name: string };
 type ClassValues = { name: string; grade: number; homeroomTeacherId: number | null };
@@ -23,7 +30,7 @@ export function CreateClassForm({ teachers }: { teachers: TeacherOption[] }) {
         teachers={teachers}
         controlled={{
           ...fields,
-          onChange: patch => setFields(prev => ({ ...prev, ...patch })),
+          onChange: (patch) => setFields((prev) => ({ ...prev, ...patch })),
         }}
         error={Boolean(state?.error)}
       />
@@ -35,7 +42,15 @@ export function CreateClassForm({ teachers }: { teachers: TeacherOption[] }) {
   );
 }
 
-export function UpdateClassForm({ classId, teachers, values: initial }: { classId: number; teachers: TeacherOption[]; values: ClassValues }) {
+export function UpdateClassForm({
+  classId,
+  teachers,
+  values: initial,
+}: {
+  classId: number;
+  teachers: TeacherOption[];
+  values: ClassValues;
+}) {
   const [fields, setFields] = useState({
     name: initial.name,
     grade: String(initial.grade),
@@ -54,7 +69,7 @@ export function UpdateClassForm({ classId, teachers, values: initial }: { classI
         teachers={teachers}
         controlled={{
           ...fields,
-          onChange: patch => setFields(prev => ({ ...prev, ...patch })),
+          onChange: (patch) => setFields((prev) => ({ ...prev, ...patch })),
         }}
         error={Boolean(state?.error)}
       />
@@ -88,7 +103,7 @@ export function AddStudentsForm({ classId }: { classId: number }) {
         required
         rows={4}
         value={names}
-        onChange={e => setNames(e.target.value)}
+        onChange={(e) => setNames(e.target.value)}
         aria-invalid={Boolean(state?.error)}
         placeholder={"Бондаренко Аліна\nВасильченко Максим"}
         className="w-full rounded-md border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"

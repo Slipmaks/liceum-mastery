@@ -20,7 +20,9 @@ export function RosterPicker({ code, roster }: { code: string; roster: RosterStu
   }
 
   const needle = query.trim().toLocaleLowerCase("uk");
-  const visible = needle ? roster.filter(s => s.name.toLocaleLowerCase("uk").includes(needle)) : roster;
+  const visible = needle
+    ? roster.filter((s) => s.name.toLocaleLowerCase("uk").includes(needle))
+    : roster;
 
   return (
     <div className="grid gap-3">
@@ -28,17 +30,19 @@ export function RosterPicker({ code, roster }: { code: string; roster: RosterStu
         <Input
           type="search"
           value={query}
-          onChange={e => setQuery(e.target.value)}
+          onChange={(e) => setQuery(e.target.value)}
           placeholder="Пошук за прізвищем або ім’ям"
           aria-label="Пошук за прізвищем або ім’ям"
           className="h-12 text-base"
         />
       )}
       {visible.length === 0 ? (
-        <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">Учня з таким ім’ям у списку немає.</p>
+        <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
+          Учня з таким ім’ям у списку немає.
+        </p>
       ) : (
         <ul className="grid gap-2">
-          {visible.map(s => (
+          {visible.map((s) => (
             <li key={s.id}>
               <Link
                 href={`/student/login?code=${encodeURIComponent(code)}&s=${s.id}`}

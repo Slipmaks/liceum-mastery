@@ -25,10 +25,13 @@ export function SheetStrip({
   className?: string;
   cellClassName?: string;
 }) {
-  const list: CellState[] = states ?? (answered ?? []).map(d => (d ? "done" : "empty"));
-  const doneCount = list.filter(s => s === "done").length;
-  const partialCount = list.filter(s => s === "partial").length;
-  const label = partialCount > 0 ? `Відповіді: ${doneCount} з ${list.length}, частково: ${partialCount}` : `Відповіді: ${doneCount} з ${list.length}`;
+  const list: CellState[] = states ?? (answered ?? []).map((d) => (d ? "done" : "empty"));
+  const doneCount = list.filter((s) => s === "done").length;
+  const partialCount = list.filter((s) => s === "partial").length;
+  const label =
+    partialCount > 0
+      ? `Відповіді: ${doneCount} з ${list.length}, частково: ${partialCount}`
+      : `Відповіді: ${doneCount} з ${list.length}`;
 
   const activeRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
@@ -59,7 +62,10 @@ export function SheetStrip({
       <div
         role="group"
         aria-label={label}
-        className={cn("-m-0.5 flex gap-0.5 overflow-x-auto p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", className)}
+        className={cn(
+          "-m-0.5 flex [scrollbar-width:none] gap-0.5 overflow-x-auto p-0.5 [&::-webkit-scrollbar]:hidden",
+          className,
+        )}
       >
         {list.map((state, i) => (
           <button

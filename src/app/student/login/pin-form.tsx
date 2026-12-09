@@ -7,9 +7,24 @@ import { Label } from "@/components/ui/label";
 import { FormError } from "@/components/form-error";
 import { loginStudent } from "../../auth-actions";
 
-const pinProps = { inputMode: "numeric", pattern: "\\d{4}", maxLength: 4, autoComplete: "off", required: true, className: "h-12 text-base tracking-[0.5em] tabular-nums" } as const;
+const pinProps = {
+  inputMode: "numeric",
+  pattern: "\\d{4}",
+  maxLength: 4,
+  autoComplete: "off",
+  required: true,
+  className: "h-12 text-base tracking-[0.5em] tabular-nums",
+} as const;
 
-export function PinForm({ code, studentId, firstTime }: { code: string; studentId: number; firstTime: boolean }) {
+export function PinForm({
+  code,
+  studentId,
+  firstTime,
+}: {
+  code: string;
+  studentId: number;
+  firstTime: boolean;
+}) {
   const [state, action, pending] = useActionState(loginStudent, undefined);
   const [showPin, setShowPin] = useState(false);
   const inputType = firstTime && showPin ? "text" : "password";
@@ -31,7 +46,7 @@ export function PinForm({ code, studentId, firstTime }: { code: string; studentI
               size="sm"
               className="h-9 px-2 text-xs text-muted-foreground"
               aria-pressed={showPin}
-              onClick={() => setShowPin(v => !v)}
+              onClick={() => setShowPin((v) => !v)}
             >
               {showPin ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
               {showPin ? "Сховати" : "Показати"}
@@ -47,7 +62,11 @@ export function PinForm({ code, studentId, firstTime }: { code: string; studentI
           aria-describedby={hasError ? "pin-error" : undefined}
           {...pinProps}
         />
-        {!firstTime && <p className="text-sm text-muted-foreground">Забули PIN? Попросіть класного керівника скинути його.</p>}
+        {!firstTime && (
+          <p className="text-sm text-muted-foreground">
+            Забули PIN? Попросіть класного керівника скинути його.
+          </p>
+        )}
       </div>
       {firstTime && (
         <div className="grid gap-2">

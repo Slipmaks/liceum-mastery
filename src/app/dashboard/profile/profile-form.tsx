@@ -7,7 +7,15 @@ import { Label } from "@/components/ui/label";
 import { FormError, FormStatus } from "@/components/form-error";
 import { updateProfile, type ProfileState } from "./actions";
 
-export function ProfileForm({ email, rankLabel, initial }: { email: string; rankLabel: string; initial: { name: string; title: string } }) {
+export function ProfileForm({
+  email,
+  rankLabel,
+  initial,
+}: {
+  email: string;
+  rankLabel: string;
+  initial: { name: string; title: string };
+}) {
   const [name, setName] = useState(initial.name);
   const [title, setTitle] = useState(initial.title);
 
@@ -27,11 +35,26 @@ export function ProfileForm({ email, rankLabel, initial }: { email: string; rank
       </p>
       <div className="grid gap-1.5">
         <Label htmlFor="name">Ім’я</Label>
-        <Input id="name" name="name" required maxLength={200} value={name} onChange={e => setName(e.target.value)} aria-invalid={Boolean(state?.error)} />
+        <Input
+          id="name"
+          name="name"
+          required
+          maxLength={200}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          aria-invalid={Boolean(state?.error)}
+        />
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="title">Посада</Label>
-        <Input id="title" name="title" maxLength={200} value={title} onChange={e => setTitle(e.target.value)} placeholder="Наприклад: Учителька історії" />
+        <Input
+          id="title"
+          name="title"
+          maxLength={200}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Наприклад: Учителька історії"
+        />
       </div>
       <FormError>{state?.error}</FormError>
       {state?.ok && <FormStatus>Профіль збережено.</FormStatus>}

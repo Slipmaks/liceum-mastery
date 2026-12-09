@@ -1,12 +1,36 @@
 // Attempt lifecycle on the server: PRODUCT.md › Assignments, Attempt lifecycle, Anti-cheat.
 import { and, desc, eq, exists, inArray, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { answers, assignmentStudents, assignments, attemptEvents, attempts, retakeGrants, tests, type AttemptEventType } from "@/db/schema";
+import {
+  answers,
+  assignmentStudents,
+  assignments,
+  attemptEvents,
+  attempts,
+  retakeGrants,
+  tests,
+  type AttemptEventType,
+} from "@/db/schema";
 import type { Student } from "@/lib/auth";
 
-const LOCKING = new Set<AttemptEventType>(["hidden", "pagehide", "reopen", "fullscreen_exit", "second_device"]);
+const LOCKING = new Set<AttemptEventType>([
+  "hidden",
+  "pagehide",
+  "reopen",
+  "fullscreen_exit",
+  "second_device",
+]);
 /** Events the browser may report. `reopen` and `second_device` are detected by the server. */
-export const CLIENT_EVENTS = new Set<string>(["hidden", "pagehide", "fullscreen_exit", "blur", "copy", "cut", "paste", "contextmenu"]);
+export const CLIENT_EVENTS = new Set<string>([
+  "hidden",
+  "pagehide",
+  "fullscreen_exit",
+  "blur",
+  "copy",
+  "cut",
+  "paste",
+  "contextmenu",
+]);
 
 export const EVENT_LABEL: Record<AttemptEventType, string> = {
   hidden: "Згорнув вкладку",
@@ -25,7 +49,12 @@ export const EVENT_LABEL: Record<AttemptEventType, string> = {
 export type FinishReason = "submitted" | "timeout" | "closed";
 export type LockReason = "hidden" | "pagehide" | "reopen" | "fullscreen_exit" | "second_device";
 /** `lockReason` is the event that locked it, so the student is told why (PRODUCT.md › Anti-cheat). */
-export type AttemptState = { status: "in_progress" | "locked" | "finished"; remainingMs: number; finishReason?: FinishReason; lockReason?: LockReason };
+export type AttemptState = {
+  status: "in_progress" | "locked" | "finished";
+  remainingMs: number;
+  finishReason?: FinishReason;
+  lockReason?: LockReason;
+};
 
 /**
  * Assignments of the student's school that this student may see: open ones for the whole class or listing them by name,
@@ -34,7 +63,12 @@ export type AttemptState = { status: "in_progress" | "locked" | "finished"; rema
 export const visibleTo = (me: Student) => {
   const mine = sql`${attempts.assignmentId} = ${assignments.id} and ${attempts.studentId} = ${me.id}`;
   return and(
-    exists(db.select({ x: sql`1` }).from(tests).where(and(eq(tests.id, assignments.testId), eq(tests.schoolId, me.schoolId)))),
+    exists(
+      db
+        .select({ x: sql`1` })
+        .from(tests)
+        .where(and(eq(tests.id, assignments.testId), eq(tests.schoolId, me.schoolId))),
+    ),
     or(
       and(
         isNull(assignments.closedAt),
@@ -44,7 +78,12 @@ export const visibleTo = (me: Student) => {
             db
               .select({ x: sql`1` })
               .from(assignmentStudents)
-              .where(and(eq(assignmentStudents.assignmentId, assignments.id), eq(assignmentStudents.studentId, me.id))),
+              .where(
+                and(
+                  eq(assignmentStudents.assignmentId, assignments.id),
+                  eq(assignmentStudents.studentId, me.id),
+                ),
+              ),
           ),
         ),
       ),
@@ -76,7 +115,10 @@ export async function finalizeDue(filter: SQL | undefined) {
       and(
         eq(assignments.id, attempts.assignmentId),
         ne(attempts.status, "finished"),
-        or(lte(attempts.deadlineAt, sql`now()`), sql`${attempts.startedAt} < ${assignments.closedAt}`),
+        or(
+          lte(attempts.deadlineAt, sql`now()`),
+          sql`${attempts.startedAt} < ${assignments.closedAt}`,
+        ),
         filter,
       ),
     );
@@ -88,11 +130,20 @@ export async function submit(attemptId: number, studentId: number) {
   await db
     .update(attempts)
     .set({ status: "finished", finishedAt: sql`now()`, score: scoreSql })
-    .where(and(eq(attempts.id, attemptId), eq(attempts.studentId, studentId), eq(attempts.status, "in_progress")));
+    .where(
+      and(
+        eq(attempts.id, attemptId),
+        eq(attempts.studentId, studentId),
+        eq(attempts.status, "in_progress"),
+      ),
+    );
 }
 
 /** The student's own attempt, finalised first if due. Null if it isn't theirs. */
-export async function attemptState(attemptId: number, studentId: number): Promise<AttemptState | null> {
+export async function attemptState(
+  attemptId: number,
+  studentId: number,
+): Promise<AttemptState | null> {
   await finalizeDue(eq(attempts.id, attemptId));
   const [a] = await db
     .select({
@@ -110,7 +161,8 @@ export async function attemptState(attemptId: number, studentId: number): Promis
   let finishReason: FinishReason | undefined;
   if (a.status === "finished") {
     if (a.finishedAt && a.finishedAt >= a.deadlineAt) finishReason = "timeout";
-    else if (a.finishedAt && a.closedAt && a.startedAt < a.closedAt && a.finishedAt >= a.closedAt) finishReason = "closed";
+    else if (a.finishedAt && a.closedAt && a.startedAt < a.closedAt && a.finishedAt >= a.closedAt)
+      finishReason = "closed";
     else finishReason = "submitted";
   }
   let lockReason: LockReason | undefined;

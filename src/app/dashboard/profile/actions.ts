@@ -9,14 +9,19 @@ import { hashSecret, verifySecret } from "@/lib/secret";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
-export type ProfileState = { error?: string; ok?: boolean; values?: { name: string; title: string }; at: number } | undefined;
+export type ProfileState =
+  | { error?: string; ok?: boolean; values?: { name: string; title: string }; at: number }
+  | undefined;
 
 export async function updateProfile(_: ProfileState, fd: FormData): Promise<ProfileState> {
   const me = await requireStaff();
   const name = str(fd, "name").slice(0, 200);
   const title = str(fd, "title").slice(0, 200);
   if (!name) return { error: "Вкажіть ім’я.", values: { name: "", title }, at: Date.now() };
-  await db.update(users).set({ name, title: title || null }).where(eq(users.id, me.id));
+  await db
+    .update(users)
+    .set({ name, title: title || null })
+    .where(eq(users.id, me.id));
   revalidatePath("/dashboard", "layout");
   return { ok: true, values: { name, title }, at: Date.now() };
 }
@@ -30,10 +35,16 @@ export async function changePassword(_: PasswordState, fd: FormData): Promise<Pa
   if (next.length < 8) return { error: "Новий пароль має бути не коротшим за 8 символів." };
   if (next !== String(fd.get("repeat") ?? "")) return { error: "Нові паролі не збігаються." };
   const [u] = await db.select({ hash: users.passwordHash }).from(users).where(eq(users.id, me.id));
-  if (!(await verifySecret(String(fd.get("current") ?? ""), u.hash))) return { error: "Поточний пароль невірний." };
+  if (!(await verifySecret(String(fd.get("current") ?? ""), u.hash)))
+    return { error: "Поточний пароль невірний." };
   await db.batch([
-    db.update(users).set({ passwordHash: await hashSecret(next) }).where(eq(users.id, me.id)),
-    db.delete(sessions).where(and(eq(sessions.userId, me.id), ne(sessions.id, await currentSessionId()))),
+    db
+      .update(users)
+      .set({ passwordHash: await hashSecret(next) })
+      .where(eq(users.id, me.id)),
+    db
+      .delete(sessions)
+      .where(and(eq(sessions.userId, me.id), ne(sessions.id, await currentSessionId()))),
   ]);
   return { ok: true };
 }

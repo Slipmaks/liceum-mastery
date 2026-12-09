@@ -7,7 +7,15 @@ import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { LockOpen, TriangleAlert } from "lucide-react";
 import { db } from "@/db";
-import { answers, attemptEvents, attempts, questions, retakeGrants, students, users } from "@/db/schema";
+import {
+  answers,
+  attemptEvents,
+  attempts,
+  questions,
+  retakeGrants,
+  students,
+  users,
+} from "@/db/schema";
 import { requireStaff } from "@/lib/auth";
 import { EVENT_LABEL } from "@/lib/attempt";
 import { getAssignment, pts } from "@/lib/staff";
@@ -35,18 +43,36 @@ async function Attempt({ params }: Pick<PageProps<"/dashboard/attempts/[id]">, "
   const me = await requireStaff();
   const id = Number((await params).id);
   const [t] = isId(id)
-    ? await db.select().from(attempts).innerJoin(students, eq(students.id, attempts.studentId)).where(eq(attempts.id, id))
+    ? await db
+        .select()
+        .from(attempts)
+        .innerJoin(students, eq(students.id, attempts.studentId))
+        .where(eq(attempts.id, id))
     : [];
   const a = t && (await getAssignment(t.attempts.assignmentId, me));
   if (!a) notFound();
   const at = t.attempts;
 
   const [events, given, qs, history, grants] = await db.batch([
-    db.select().from(attemptEvents).where(eq(attemptEvents.attemptId, id)).orderBy(asc(attemptEvents.at)),
-    db.select().from(answers).where(eq(answers.attemptId, id)),
-    db.select().from(questions).where(eq(questions.testId, a.testId)).orderBy(asc(questions.position)),
     db
-      .select({ id: attempts.id, startedAt: attempts.startedAt, score: attempts.score, maxScore: attempts.maxScore, status: attempts.status })
+      .select()
+      .from(attemptEvents)
+      .where(eq(attemptEvents.attemptId, id))
+      .orderBy(asc(attemptEvents.at)),
+    db.select().from(answers).where(eq(answers.attemptId, id)),
+    db
+      .select()
+      .from(questions)
+      .where(eq(questions.testId, a.testId))
+      .orderBy(asc(questions.position)),
+    db
+      .select({
+        id: attempts.id,
+        startedAt: attempts.startedAt,
+        score: attempts.score,
+        maxScore: attempts.maxScore,
+        status: attempts.status,
+      })
       .from(attempts)
       .where(and(eq(attempts.assignmentId, a.id), eq(attempts.studentId, at.studentId)))
       .orderBy(asc(attempts.startedAt)),
@@ -57,7 +83,7 @@ async function Attempt({ params }: Pick<PageProps<"/dashboard/attempts/[id]">, "
       .where(and(eq(retakeGrants.assignmentId, a.id), eq(retakeGrants.studentId, at.studentId)))
       .orderBy(asc(retakeGrants.createdAt)),
   ]);
-  const byQuestion = new Map(given.map(g => [g.questionId, g]));
+  const byQuestion = new Map(given.map((g) => [g.questionId, g]));
   const isLast = history.at(-1)?.id === id;
   const canRetake = isLast && at.status === "finished" && grants.length < history.length;
 
@@ -66,13 +92,23 @@ async function Attempt({ params }: Pick<PageProps<"/dashboard/attempts/[id]">, "
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm text-muted-foreground">
-            <Link href={a.closedAt ? `/dashboard/assignments/${a.id}/report` : `/dashboard/assignments/${a.id}`} className="underline-offset-4 hover:underline">
+            <Link
+              href={
+                a.closedAt
+                  ? `/dashboard/assignments/${a.id}/report`
+                  : `/dashboard/assignments/${a.id}`
+              }
+              className="underline-offset-4 hover:underline"
+            >
               {a.title} · {a.className}
             </Link>
             {!a.closedAt && (
               <>
                 {" · "}
-                <Link href={`/dashboard/assignments/${a.id}/report`} className="underline-offset-4 hover:underline">
+                <Link
+                  href={`/dashboard/assignments/${a.id}/report`}
+                  className="underline-offset-4 hover:underline"
+                >
                   Звіт
                 </Link>
               </>
@@ -89,7 +125,8 @@ async function Attempt({ params }: Pick<PageProps<"/dashboard/attempts/[id]">, "
           <p className="mt-1 text-sm text-muted-foreground tabular-nums">
             почав {dayTime(at.startedAt)} · {STATUS[at.status]}
             {at.finishedAt && ` о ${hhmm(at.finishedAt)}`}
-            {at.status === "finished" && ` · ${pts(at.score ?? 0)} з ${pts(at.maxScore)} б. · оцінка ${grade12(at.score ?? 0, at.maxScore)}`}
+            {at.status === "finished" &&
+              ` · ${pts(at.score ?? 0)} з ${pts(at.maxScore)} б. · оцінка ${grade12(at.score ?? 0, at.maxScore)}`}
             {!isLast && " · це не остання спроба, рахується остання"}
           </p>
         </div>
@@ -106,7 +143,9 @@ async function Attempt({ params }: Pick<PageProps<"/dashboard/attempts/[id]">, "
       {at.flagged && (
         <section className="grid gap-2">
           <h2 className="font-semibold">Коментар до позначки «можливе списування»</h2>
-          <p className="text-sm text-muted-foreground">Позначка лишається назавжди, а оцінку вирішує вчитель: система нічого не обнуляє.</p>
+          <p className="text-sm text-muted-foreground">
+            Позначка лишається назавжди, а оцінку вирішує вчитель: система нічого не обнуляє.
+          </p>
           <CommentForm attemptId={id} defaultValue={at.teacherComment ?? ""} />
         </section>
       )}
@@ -117,9 +156,11 @@ async function Attempt({ params }: Pick<PageProps<"/dashboard/attempts/[id]">, "
           <p className="text-sm text-muted-foreground">Подій не було.</p>
         ) : (
           <ul className="grid text-sm">
-            {events.map(e => (
+            {events.map((e) => (
               <li key={e.id} className="flex gap-4 border-b py-1.5">
-                <span className="w-12 shrink-0 text-muted-foreground tabular-nums">{hhmm(e.at)}</span>
+                <span className="w-12 shrink-0 text-muted-foreground tabular-nums">
+                  {hhmm(e.at)}
+                </span>
                 {EVENT_LABEL[e.type]}
               </li>
             ))}
@@ -137,15 +178,25 @@ async function Attempt({ params }: Pick<PageProps<"/dashboard/attempts/[id]">, "
                 {h.id === id ? (
                   <span className="font-medium">{dayTime(h.startedAt)}</span>
                 ) : (
-                  <Link href={`/dashboard/attempts/${h.id}`} className="underline-offset-4 hover:underline">
+                  <Link
+                    href={`/dashboard/attempts/${h.id}`}
+                    className="underline-offset-4 hover:underline"
+                  >
                     {dayTime(h.startedAt)}
                   </Link>
                 )}
-                <span className="text-muted-foreground">{h.status === "finished" ? `${pts(h.score ?? 0)} з ${pts(h.maxScore)} б.` : STATUS[h.status]}</span>
+                <span className="text-muted-foreground">
+                  {h.status === "finished"
+                    ? `${pts(h.score ?? 0)} з ${pts(h.maxScore)} б.`
+                    : STATUS[h.status]}
+                </span>
               </li>
             ))}
-            {grants.map(g => (
-              <li key={g.at.toISOString()} className="flex gap-4 border-b py-1.5 text-muted-foreground">
+            {grants.map((g) => (
+              <li
+                key={g.at.toISOString()}
+                className="flex gap-4 border-b py-1.5 text-muted-foreground"
+              >
                 <span className="w-6" />
                 Повторна спроба дозволена {dayTime(g.at)} ({g.by}): «{g.reason}»
               </li>
@@ -156,7 +207,11 @@ async function Attempt({ params }: Pick<PageProps<"/dashboard/attempts/[id]">, "
           ) : (
             isLast &&
             grants.length >= history.length &&
-            grants.length > 0 && <FormStatus>Повторну спробу дозволено — учень може почати її зі свого списку тестів.</FormStatus>
+            grants.length > 0 && (
+              <FormStatus>
+                Повторну спробу дозволено — учень може почати її зі свого списку тестів.
+              </FormStatus>
+            )
           )}
         </section>
       )}
@@ -175,16 +230,30 @@ async function Attempt({ params }: Pick<PageProps<"/dashboard/attempts/[id]">, "
                   <p className="font-medium text-pretty">
                     {i + 1}. {q.prompt}
                   </p>
-                  <span className={isFull ? "shrink-0 font-semibold tabular-nums" : isPartial ? "shrink-0 font-medium tabular-nums" : "shrink-0 text-muted-foreground tabular-nums"}>
+                  <span
+                    className={
+                      isFull
+                        ? "shrink-0 font-semibold tabular-nums"
+                        : isPartial
+                          ? "shrink-0 font-medium tabular-nums"
+                          : "shrink-0 text-muted-foreground tabular-nums"
+                    }
+                  >
                     {pts(score)}/{pts(q.points)}
-                    {isPartial && <span className="ml-1.5 text-xs font-normal text-muted-foreground">частково</span>}
+                    {isPartial && (
+                      <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                        частково
+                      </span>
+                    )}
                   </span>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <p className="text-muted-foreground">Відповідь учня</p>
                     {g ? (
-                      answerLines(q.data, g.response as AnswerResponse).map((l, idx) => <p key={`${idx}-${l}`}>{l}</p>)
+                      answerLines(q.data, g.response as AnswerResponse).map((l, idx) => (
+                        <p key={`${idx}-${l}`}>{l}</p>
+                      ))
                     ) : (
                       <p className="text-muted-foreground">Немає відповіді</p>
                     )}

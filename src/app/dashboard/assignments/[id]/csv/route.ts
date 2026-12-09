@@ -14,8 +14,18 @@ export async function GET(_: Request, { params }: RouteContext<"/dashboard/assig
   const { questions, lines, correct, max } = await buildReport(a);
 
   const table = [
-    ["№", "Учень", ...questions.map((_, i) => String(i + 1)), "Бал", `Макс. (${pts(max)})`, "Оцінка", "Можливе списування", "Повторна спроба", "Коментар вчителя"],
-    ...lines.map(l => [
+    [
+      "№",
+      "Учень",
+      ...questions.map((_, i) => String(i + 1)),
+      "Бал",
+      `Макс. (${pts(max)})`,
+      "Оцінка",
+      "Можливе списування",
+      "Повторна спроба",
+      "Коментар вчителя",
+    ],
+    ...lines.map((l) => [
       l.n,
       l.student.name,
       ...l.cells,
@@ -26,9 +36,9 @@ export async function GET(_: Request, { params }: RouteContext<"/dashboard/assig
       l.tries > 1 ? "так" : "",
       l.attempt?.comment ?? "",
     ]),
-    ["", "% правильних", ...correct.map(c => (c === null ? "" : `${c}%`))],
+    ["", "% правильних", ...correct.map((c) => (c === null ? "" : `${c}%`))],
   ];
-  const csv = "﻿" + table.map(r => r.map(cell).join(";")).join("\r\n");
+  const csv = "﻿" + table.map((r) => r.map(cell).join(";")).join("\r\n");
   const name = `${a.title} ${a.className}`.replace(/[^\p{L}\p{N} -]/gu, "").trim();
   return new Response(csv, {
     headers: {

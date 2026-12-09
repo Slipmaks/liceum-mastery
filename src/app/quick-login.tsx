@@ -15,17 +15,30 @@ export function QuickLogin() {
   const [state, action, pending] = useActionState(quickLogin, undefined);
   return (
     <details className="border-t pt-5">
-      <summary className="cursor-pointer select-none text-sm font-medium text-muted-foreground hover:text-foreground">
+      <summary className="cursor-pointer text-sm font-medium text-muted-foreground select-none hover:text-foreground">
         Демо-вхід: Ліцей № 1
       </summary>
       <div className="mt-3 grid gap-3">
         <form action={action} className="grid grid-cols-2 gap-2">
           {STAFF_ROLES.map(([role, label]) => (
-            <Button key={role} name="role" value={role} variant="secondary" disabled={pending} className="h-auto min-h-10 whitespace-normal text-sm">
+            <Button
+              key={role}
+              name="role"
+              value={role}
+              variant="secondary"
+              disabled={pending}
+              className="h-auto min-h-10 text-sm whitespace-normal"
+            >
               {label}
             </Button>
           ))}
-          <Button name="role" value="student" variant="secondary" disabled={pending} className="col-span-2 h-auto min-h-10 whitespace-normal text-sm">
+          <Button
+            name="role"
+            value="student"
+            variant="secondary"
+            disabled={pending}
+            className="col-span-2 h-auto min-h-10 text-sm whitespace-normal"
+          >
             Учень 9-А · Бондаренко Аліна
           </Button>
         </form>

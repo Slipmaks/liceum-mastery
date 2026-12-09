@@ -29,7 +29,10 @@ type ConfirmFormProps = {
 function isNextNavigationError(err: unknown): boolean {
   if (!err || typeof err !== "object" || !("digest" in err)) return false;
   const digest = (err as { digest?: unknown }).digest;
-  return typeof digest === "string" && (digest.startsWith("NEXT_REDIRECT") || digest.startsWith("NEXT_NOT_FOUND"));
+  return (
+    typeof digest === "string" &&
+    (digest.startsWith("NEXT_REDIRECT") || digest.startsWith("NEXT_NOT_FOUND"))
+  );
 }
 
 /** A form that asks via an Exam Paper AlertDialog before an action with lasting consequences. */
@@ -53,9 +56,9 @@ export function ConfirmForm({
     <>
       <form
         ref={formRef}
-        action={async fd => void (await action(fd))}
+        action={async (fd) => void (await action(fd))}
         className={className}
-        onSubmit={e => {
+        onSubmit={(e) => {
           e.preventDefault();
           if (pending) return;
           if (onBeforeOpen && !onBeforeOpen(e.currentTarget)) return;
@@ -67,7 +70,7 @@ export function ConfirmForm({
       </form>
       <AlertDialog
         open={open}
-        onOpenChange={next => {
+        onOpenChange={(next) => {
           if (!pending) {
             if (!next) setError(null);
             setOpen(next);
@@ -85,7 +88,7 @@ export function ConfirmForm({
             <AlertDialogAction
               variant={variant}
               disabled={pending}
-              onClick={e => {
+              onClick={(e) => {
                 e.preventDefault();
                 if (!formRef.current || pending) return;
                 const fd = new FormData(formRef.current);

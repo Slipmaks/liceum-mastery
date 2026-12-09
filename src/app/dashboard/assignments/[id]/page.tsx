@@ -14,11 +14,16 @@ import { ActionForm } from "@/components/action-form";
 import { Monitor } from "./monitor";
 
 /** «(2) Моніторинг»: the tab shows how many students wait for an unlock, for a teacher in another tab. */
-export async function generateMetadata({ params }: PageProps<"/dashboard/assignments/[id]">): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps<"/dashboard/assignments/[id]">): Promise<Metadata> {
   const me = await requireStaff();
   const a = await getAssignment(Number((await params).id), me);
   if (!a || a.closedAt) return { title: "Моніторинг" };
-  const [{ n }] = await db.select({ n: count() }).from(attempts).where(and(eq(attempts.assignmentId, a.id), eq(attempts.status, "locked")));
+  const [{ n }] = await db
+    .select({ n: count() })
+    .from(attempts)
+    .where(and(eq(attempts.assignmentId, a.id), eq(attempts.status, "locked")));
   return { title: n ? `(${n}) Моніторинг` : "Моніторинг" };
 }
 
@@ -46,7 +51,13 @@ async function Live({ params }: Pick<PageProps<"/dashboard/assignments/[id]">, "
             and(
               eq(students.classId, a.classId),
               isNull(students.archivedAt),
-              notInArray(students.id, db.select({ id: assignmentStudents.studentId }).from(assignmentStudents).where(eq(assignmentStudents.assignmentId, a.id))),
+              notInArray(
+                students.id,
+                db
+                  .select({ id: assignmentStudents.studentId })
+                  .from(assignmentStudents)
+                  .where(eq(assignmentStudents.assignmentId, a.id)),
+              ),
             ),
           )
       : [];
@@ -67,9 +78,14 @@ async function Live({ params }: Pick<PageProps<"/dashboard/assignments/[id]">, "
           <ActionForm action={addStudents} className="mt-3 justify-items-stretch gap-3">
             <input type="hidden" name="assignment" value={a.id} />
             <div className="grid gap-1 sm:grid-cols-2">
-              {notListed.map(s => (
+              {notListed.map((s) => (
                 <label key={s.id} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" name="student" value={s.id} className="size-4 accent-foreground" />
+                  <input
+                    type="checkbox"
+                    name="student"
+                    value={s.id}
+                    className="size-4 accent-foreground"
+                  />
                   {s.name}
                 </label>
               ))}

@@ -14,8 +14,21 @@ const STUDENT_TTL = 8 * 3_600_000;
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-export type Staff = { kind: "staff"; id: number; schoolId: number; name: string; rank: "director" | "deputy" | "teacher"; title: string | null };
-export type Student = { kind: "student"; id: number; schoolId: number; classId: number; name: string };
+export type Staff = {
+  kind: "staff";
+  id: number;
+  schoolId: number;
+  name: string;
+  rank: "director" | "deputy" | "teacher";
+  title: string | null;
+};
+export type Student = {
+  kind: "student";
+  id: number;
+  schoolId: number;
+  classId: number;
+  name: string;
+};
 
 /** The signed-in person, or null. Memoised per request. */
 export const getSession = cache(async (): Promise<Staff | Student | null> => {
@@ -23,8 +36,21 @@ export const getSession = cache(async (): Promise<Staff | Student | null> => {
   if (!token) return null;
   const [row] = await db
     .select({
-      user: { id: users.id, schoolId: users.schoolId, name: users.name, rank: users.rank, title: users.title, archivedAt: users.archivedAt },
-      student: { id: students.id, schoolId: students.schoolId, classId: students.classId, name: students.name, archivedAt: students.archivedAt },
+      user: {
+        id: users.id,
+        schoolId: users.schoolId,
+        name: users.name,
+        rank: users.rank,
+        title: users.title,
+        archivedAt: users.archivedAt,
+      },
+      student: {
+        id: students.id,
+        schoolId: students.schoolId,
+        classId: students.classId,
+        name: students.name,
+        archivedAt: students.archivedAt,
+      },
     })
     .from(sessions)
     .leftJoin(users, eq(users.id, sessions.userId))
@@ -62,7 +88,13 @@ export async function createSession(owner: { userId: number } | { studentId: num
     db.delete(sessions).where(lt(sessions.expiresAt, sql`now()`)),
     db.insert(sessions).values({ id: sha256(token), ...owner, expiresAt }),
   ]);
-  (await cookies()).set(COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", expires: expiresAt });
+  (await cookies()).set(COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    expires: expiresAt,
+  });
 }
 
 /**

@@ -10,7 +10,14 @@ import { requireStaff } from "@/lib/auth";
 import { isAdmin, schoolSubjects } from "@/lib/staff";
 import { Button } from "@/components/ui/button";
 import { ConfirmForm } from "@/components/confirm-form";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { deleteMaterial } from "./actions";
 import { MaterialsFilter } from "./materials-filter";
 import { MATERIAL_TYPES, TYPE_LABEL, type MaterialType } from "./types";
@@ -27,11 +34,20 @@ export default function MaterialsPage({ searchParams }: PageProps<"/dashboard/ma
   );
 }
 
-async function Materials({ searchParams }: Pick<PageProps<"/dashboard/materials">, "searchParams">) {
+async function Materials({
+  searchParams,
+}: Pick<PageProps<"/dashboard/materials">, "searchParams">) {
   const me = await requireStaff();
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
-  const f = { q: one("q"), type: one("type"), subject: Number(one("subject")) || 0, grade: Number(one("grade")) || 0, topic: one("topic"), author: Number(one("author")) || 0 };
+  const f = {
+    q: one("q"),
+    type: one("type"),
+    subject: Number(one("subject")) || 0,
+    grade: Number(one("grade")) || 0,
+    topic: one("topic"),
+    author: Number(one("author")) || 0,
+  };
 
   const school = eq(materials.schoolId, me.schoolId);
   const [rows, topics, authors, subjectList] = await Promise.all([
@@ -54,7 +70,9 @@ async function Materials({ searchParams }: Pick<PageProps<"/dashboard/materials"
         and(
           school,
           f.q ? ilike(materials.title, `%${f.q.replace(/[\\%_]/g, "\\$&")}%`) : undefined,
-          MATERIAL_TYPES.includes(f.type as MaterialType) ? eq(materials.type, f.type as MaterialType) : undefined,
+          MATERIAL_TYPES.includes(f.type as MaterialType)
+            ? eq(materials.type, f.type as MaterialType)
+            : undefined,
           f.subject ? eq(materials.subjectId, f.subject) : undefined,
           f.grade ? eq(materials.grade, f.grade) : undefined,
           f.topic ? eq(materials.topic, f.topic) : undefined,
@@ -62,8 +80,16 @@ async function Materials({ searchParams }: Pick<PageProps<"/dashboard/materials"
         ),
       )
       .orderBy(desc(materials.createdAt)),
-    db.selectDistinct({ topic: materials.topic }).from(materials).where(and(school, ne(materials.topic, ""))).orderBy(asc(materials.topic)),
-    db.selectDistinct({ id: users.id, name: users.name }).from(materials).innerJoin(users, eq(users.id, materials.authorId)).where(school),
+    db
+      .selectDistinct({ topic: materials.topic })
+      .from(materials)
+      .where(and(school, ne(materials.topic, "")))
+      .orderBy(asc(materials.topic)),
+    db
+      .selectDistinct({ id: users.id, name: users.name })
+      .from(materials)
+      .innerJoin(users, eq(users.id, materials.authorId))
+      .where(school),
     schoolSubjects(me.schoolId),
   ]);
   topics.sort((a, b) => collator.compare(a.topic, b.topic));
@@ -76,7 +102,9 @@ async function Materials({ searchParams }: Pick<PageProps<"/dashboard/materials"
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Матеріали</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Посилання на відео, презентації, документи й сайти для вчителів школи.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Посилання на відео, презентації, документи й сайти для вчителів школи.
+          </p>
         </div>
         <Button asChild>
           <Link href="/dashboard/materials/new">
@@ -94,16 +122,20 @@ async function Materials({ searchParams }: Pick<PageProps<"/dashboard/materials"
           topic: f.topic,
           author: f.author ? String(f.author) : "",
         }}
-        types={MATERIAL_TYPES.map(t => [t, TYPE_LABEL[t]])}
-        subjects={subjectList.map(s => [s.id, s.name])}
+        types={MATERIAL_TYPES.map((t) => [t, TYPE_LABEL[t]])}
+        subjects={subjectList.map((s) => [s.id, s.name])}
         grades={Array.from({ length: 11 }, (_, i) => [i + 1, String(i + 1)])}
-        topics={topics.map(t => [t.topic, t.topic])}
-        authors={authors.map(a => [a.id, a.name])}
+        topics={topics.map((t) => [t.topic, t.topic])}
+        authors={authors.map((a) => [a.id, a.name])}
         filtered={filtered}
       />
 
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{filtered ? "Нічого не знайдено. Спробуйте змінити фільтри." : "Матеріалів ще немає. Додайте перший."}</p>
+        <p className="text-sm text-muted-foreground">
+          {filtered
+            ? "Нічого не знайдено. Спробуйте змінити фільтри."
+            : "Матеріалів ще немає. Додайте перший."}
+        </p>
       ) : (
         <div className="overflow-x-auto rounded-lg border bg-card">
           <Table>
@@ -121,24 +153,38 @@ async function Materials({ searchParams }: Pick<PageProps<"/dashboard/materials"
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map(m => (
+              {rows.map((m) => (
                 <TableRow key={m.id}>
-                  <TableCell className="min-w-44 max-w-xs font-medium whitespace-normal">
-                    <a href={m.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 underline-offset-4 hover:underline">
+                  <TableCell className="max-w-xs min-w-44 font-medium whitespace-normal">
+                    <a
+                      href={m.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 underline-offset-4 hover:underline"
+                    >
                       {m.title}
-                      <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" role="img" aria-label="(відкриється в новій вкладці)" />
+                      <ExternalLink
+                        className="size-3.5 shrink-0 text-muted-foreground"
+                        role="img"
+                        aria-label="(відкриється в новій вкладці)"
+                      />
                     </a>
                   </TableCell>
                   <TableCell>{TYPE_LABEL[m.type]}</TableCell>
                   <TableCell>{m.subject}</TableCell>
                   <TableCell className="text-right tabular-nums">{m.grade ?? "—"}</TableCell>
-                  <TableCell className="max-w-48 text-muted-foreground whitespace-normal">{m.topic}</TableCell>
+                  <TableCell className="max-w-48 whitespace-normal text-muted-foreground">
+                    {m.topic}
+                  </TableCell>
                   <TableCell className="text-muted-foreground">{m.author}</TableCell>
                   <TableCell>
                     {mayEdit(m.authorId) && (
                       <div className="flex justify-end">
                         <Button asChild variant="ghost" size="icon-sm">
-                          <Link href={`/dashboard/materials/${m.id}/edit`} aria-label={`Редагувати «${m.title}»`}>
+                          <Link
+                            href={`/dashboard/materials/${m.id}/edit`}
+                            aria-label={`Редагувати «${m.title}»`}
+                          >
                             <Pencil aria-hidden />
                           </Link>
                         </Button>
@@ -150,7 +196,12 @@ async function Materials({ searchParams }: Pick<PageProps<"/dashboard/materials"
                           pendingLabel="Видаляю…"
                         >
                           <input type="hidden" name="id" value={m.id} />
-                          <Button type="submit" variant="ghost" size="icon-sm" aria-label={`Видалити «${m.title}»`}>
+                          <Button
+                            type="submit"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Видалити «${m.title}»`}
+                          >
                             <Trash2 aria-hidden />
                           </Button>
                         </ConfirmForm>

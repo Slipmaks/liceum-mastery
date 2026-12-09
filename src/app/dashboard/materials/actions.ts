@@ -26,27 +26,41 @@ function httpUrl(s: string) {
 export async function saveMaterial(_: FormState, fd: FormData): Promise<FormState> {
   const me = await requireStaff();
   // `at` remounts the form: a reset alone would leave the <select>s empty.
-  const fail = (error: string) => ({ error, at: Date.now(), values: Object.fromEntries([...fd].filter(([k]) => !k.startsWith("$")).map(([k, v]) => [k, String(v)])) });
+  const fail = (error: string) => ({
+    error,
+    at: Date.now(),
+    values: Object.fromEntries(
+      [...fd].filter(([k]) => !k.startsWith("$")).map(([k, v]) => [k, String(v)]),
+    ),
+  });
   const title = str(fd, "title");
   const topic = str(fd, "topic");
   const url = httpUrl(str(fd, "url"));
   const type = str(fd, "type") as MaterialType;
   const grade = str(fd, "grade") ? Number(str(fd, "grade")) : null;
   if (!title || title.length > 200) return fail("Вкажіть назву до 200 символів.");
-  if (!url || url.length > 2000) return fail("Посилання має бути повною адресою, що починається з https:// або http://.");
+  if (!url || url.length > 2000)
+    return fail("Посилання має бути повною адресою, що починається з https:// або http://.");
   if (!MATERIAL_TYPES.includes(type)) return fail("Оберіть тип матеріалу.");
-  if (grade !== null && !(Number.isInteger(grade) && grade >= 1 && grade <= 11)) return fail("Клас має бути від 1 до 11.");
+  if (grade !== null && !(Number.isInteger(grade) && grade >= 1 && grade <= 11))
+    return fail("Клас має бути від 1 до 11.");
   if (topic.length > 200) return fail("Тема задовга.");
   const [subject] = await db
     .select({ id: subjects.id })
     .from(subjects)
-    .where(and(eq(subjects.id, Number(fd.get("subject")) || 0), eq(subjects.schoolId, me.schoolId)));
+    .where(
+      and(eq(subjects.id, Number(fd.get("subject")) || 0), eq(subjects.schoolId, me.schoolId)),
+    );
   if (!subject) return fail("Оберіть предмет.");
 
   const values = { title, url, type, grade, topic, subjectId: subject.id };
   const id = Number(fd.get("id")) || 0;
   if (id) {
-    const [done] = await db.update(materials).set(values).where(and(eq(materials.id, id), editable(me))).returning({ id: materials.id });
+    const [done] = await db
+      .update(materials)
+      .set(values)
+      .where(and(eq(materials.id, id), editable(me)))
+      .returning({ id: materials.id });
     if (!done) return fail("Цей матеріал може змінити лише його автор або адміністрація.");
   } else {
     await db.insert(materials).values({ ...values, schoolId: me.schoolId, authorId: me.id });

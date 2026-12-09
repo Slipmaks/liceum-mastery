@@ -39,7 +39,15 @@ export function ThemeToggle({ className }: { className?: string }) {
   }
 
   return (
-    <Button type="button" variant="ghost" size="icon" onClick={cycle} aria-label={label} title={label} className={cn(className)}>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={cycle}
+      aria-label={label}
+      title={label}
+      className={cn(className)}
+    >
       <Icon aria-hidden />
     </Button>
   );

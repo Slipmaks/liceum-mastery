@@ -35,13 +35,19 @@ export function ClassPicker({
           name="class"
           defaultValue={value}
           aria-busy={pending || undefined}
-          onChange={e => start(() => router.replace(`/dashboard/tests/${testId}?class=${e.target.value}`, { scroll: false }))}
+          onChange={(e) =>
+            start(() =>
+              router.replace(`/dashboard/tests/${testId}?class=${e.target.value}`, {
+                scroll: false,
+              }),
+            )
+          }
           className="min-w-40"
         >
           <option value="" disabled>
             Оберіть клас
           </option>
-          {classes.map(c => (
+          {classes.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
@@ -68,10 +74,12 @@ type Props = {
 export function OpenFormClient({ testId, classId, classTitle, roster, empty, isDraft }: Props) {
   const [whole, setWhole] = useState(!empty);
   const [picked, setPicked] = useState<Set<number>>(() => new Set());
-  const [clientError, setClientError] = useState<string | undefined>(empty ? "Оберіть хоча б одного учня або весь клас." : undefined);
+  const [clientError, setClientError] = useState<string | undefined>(
+    empty ? "Оберіть хоча б одного учня або весь клас." : undefined,
+  );
 
   const toggleStudent = (id: number, checked: boolean) => {
-    setPicked(prev => {
+    setPicked((prev) => {
       const next = new Set(prev);
       if (checked) next.add(id);
       else next.delete(id);
@@ -90,7 +98,9 @@ export function OpenFormClient({ testId, classId, classTitle, roster, empty, isD
   };
 
   // Nominative throughout, so no case agreement after a preposition is needed.
-  const who = whole ? `${classTitle}: увесь клас, ${studentsLabel(roster.length)}.` : `${classTitle}: обрано ${studentsLabel(picked.size)} з ${roster.length}.`;
+  const who = whole
+    ? `${classTitle}: увесь клас, ${studentsLabel(roster.length)}.`
+    : `${classTitle}: обрано ${studentsLabel(picked.size)} з ${roster.length}.`;
   const label = `Відкрити для ${classTitle}`;
 
   const fields = (
@@ -102,7 +112,7 @@ export function OpenFormClient({ testId, classId, classTitle, roster, empty, isD
           type="checkbox"
           name="whole"
           checked={whole}
-          onChange={e => {
+          onChange={(e) => {
             setWhole(e.target.checked);
             if (e.target.checked) setClientError(undefined);
           }}
@@ -112,15 +122,17 @@ export function OpenFormClient({ testId, classId, classTitle, roster, empty, isD
       </label>
       {!whole && (
         <fieldset className="grid gap-1 sm:grid-cols-2">
-          <legend className="mb-1 text-sm text-muted-foreground">Оберіть учнів (наприклад, тих, хто був відсутній):</legend>
-          {roster.map(s => (
+          <legend className="mb-1 text-sm text-muted-foreground">
+            Оберіть учнів (наприклад, тих, хто був відсутній):
+          </legend>
+          {roster.map((s) => (
             <label key={s.id} className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 name="student"
                 value={s.id}
                 checked={picked.has(s.id)}
-                onChange={e => toggleStudent(s.id, e.target.checked)}
+                onChange={(e) => toggleStudent(s.id, e.target.checked)}
                 className="size-4 accent-foreground"
               />
               {s.name}

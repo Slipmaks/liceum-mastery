@@ -10,7 +10,13 @@ import { Select } from "@/components/ui/select";
 import { ConfirmForm } from "@/components/confirm-form";
 import { FormError, FormStatus } from "@/components/form-error";
 import { RANK_LABEL, type Rank } from "@/lib/staff-labels";
-import { addSubjectState, archiveStaff, updateStaffState, type StaffFormState, type SubjectFormState } from "./actions";
+import {
+  addSubjectState,
+  archiveStaff,
+  updateStaffState,
+  type StaffFormState,
+  type SubjectFormState,
+} from "./actions";
 
 export function StaffEditDialog({
   user,
@@ -34,7 +40,9 @@ export function StaffEditDialog({
           <div className="flex items-start justify-between gap-3">
             <div className="grid gap-1 text-left">
               <Dialog.Title className="text-base font-semibold">Редагувати працівника</Dialog.Title>
-              <Dialog.Description className="text-sm text-muted-foreground">{user.name}</Dialog.Description>
+              <Dialog.Description className="text-sm text-muted-foreground">
+                {user.name}
+              </Dialog.Description>
             </div>
             <Dialog.Close asChild>
               <Button type="button" variant="ghost" size="icon-sm" aria-label="Закрити">
@@ -42,7 +50,11 @@ export function StaffEditDialog({
               </Button>
             </Dialog.Close>
           </div>
-          <UpdateStaffForm userId={user.id} ranks={ranks} initial={{ name: user.name, title: user.title, rank: user.rank }} />
+          <UpdateStaffForm
+            userId={user.id}
+            ranks={ranks}
+            initial={{ name: user.name, title: user.title, rank: user.rank }}
+          />
           <div className="border-t pt-3">
             <ConfirmForm
               action={archiveStaff}
@@ -96,16 +108,31 @@ export function UpdateStaffForm({
         <input type="hidden" name="user" value={userId} />
         <div className="grid gap-1.5">
           <Label htmlFor={nameId}>Ім’я</Label>
-          <Input id={nameId} name="name" required maxLength={200} value={name} onChange={e => setName(e.target.value)} aria-invalid={Boolean(state?.error)} />
+          <Input
+            id={nameId}
+            name="name"
+            required
+            maxLength={200}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            aria-invalid={Boolean(state?.error)}
+          />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor={titleId}>Посада</Label>
-          <Input id={titleId} name="title" maxLength={200} value={title} onChange={e => setTitle(e.target.value)} placeholder="Наприклад: Учителька історії" />
+          <Input
+            id={titleId}
+            name="title"
+            maxLength={200}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Наприклад: Учителька історії"
+          />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor={rankId}>Права</Label>
-          <Select id={rankId} name="rank" value={rank} onChange={e => setRank(e.target.value)}>
-            {ranks.map(r => (
+          <Select id={rankId} name="rank" value={rank} onChange={(e) => setRank(e.target.value)}>
+            {ranks.map((r) => (
               <option key={r} value={r}>
                 {RANK_LABEL[r]}
               </option>
@@ -139,7 +166,7 @@ export function AddSubjectForm() {
           required
           maxLength={100}
           value={name}
-          onChange={e => setName(e.target.value)}
+          onChange={(e) => setName(e.target.value)}
           placeholder="Новий предмет"
           className="w-64"
           aria-label="Новий предмет"

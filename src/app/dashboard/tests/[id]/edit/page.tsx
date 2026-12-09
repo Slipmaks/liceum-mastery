@@ -24,7 +24,17 @@ async function Edit({ params }: Pick<PageProps<"/dashboard/tests/[id]/edit">, "p
   const me = await requireStaff();
   const id = Number((await params).id);
   const [test] = isId(id)
-    ? await db.select().from(tests).where(and(eq(tests.id, id), eq(tests.schoolId, me.schoolId), eq(tests.authorId, me.id), eq(tests.status, "draft")))
+    ? await db
+        .select()
+        .from(tests)
+        .where(
+          and(
+            eq(tests.id, id),
+            eq(tests.schoolId, me.schoolId),
+            eq(tests.authorId, me.id),
+            eq(tests.status, "draft"),
+          ),
+        )
     : [];
   if (!test) redirect(isId(id) ? `/dashboard/tests/${id}` : "/dashboard");
   const [qs, subjectList] = await Promise.all([
@@ -41,7 +51,12 @@ async function Edit({ params }: Pick<PageProps<"/dashboard/tests/[id]/edit">, "p
         subjectId: test.subjectId,
         grade: test.grade,
         timeLimitMin: test.timeLimitMin,
-        questions: qs.map(q => ({ type: q.type, prompt: q.prompt, points: q.points, data: q.data })),
+        questions: qs.map((q) => ({
+          type: q.type,
+          prompt: q.prompt,
+          points: q.points,
+          data: q.data,
+        })),
       }}
     />
   );

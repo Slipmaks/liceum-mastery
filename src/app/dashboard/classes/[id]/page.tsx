@@ -13,7 +13,14 @@ import { Select } from "@/components/ui/select";
 import { ConfirmForm } from "@/components/confirm-form";
 import { CopyButton } from "@/components/copy-button";
 import { SubmitButton } from "@/components/submit-button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { archiveStudent, moveStudent, resetPin, restoreStudent } from "../actions";
 import { ActionForm } from "@/components/action-form";
 import { AddStudentsForm, UpdateClassForm } from "../class-forms";
@@ -45,12 +52,15 @@ async function Roster({ params }: Pick<PageProps<"/dashboard/classes/[id]">, "pa
       })
       .from(students)
       .where(eq(students.classId, c.id)),
-    db.select({ id: classes.id, name: classes.name }).from(classes).where(and(eq(classes.schoolId, me.schoolId), ne(classes.id, c.id))),
+    db
+      .select({ id: classes.id, name: classes.name })
+      .from(classes)
+      .where(and(eq(classes.schoolId, me.schoolId), ne(classes.id, c.id))),
   ]);
   roster.sort((a, b) => collator.compare(a.name, b.name));
   others.sort((a, b) => collator.compare(a.name, b.name));
-  const active = roster.filter(s => !s.archived);
-  const archived = roster.filter(s => s.archived);
+  const active = roster.filter((s) => !s.archived);
+  const archived = roster.filter((s) => s.archived);
 
   return (
     <div className="grid max-w-4xl gap-8">
@@ -66,7 +76,9 @@ async function Roster({ params }: Pick<PageProps<"/dashboard/classes/[id]">, "pa
         <div className="flex items-center gap-3 rounded-lg border bg-card px-4 py-2">
           <div className="text-right">
             <p className="text-sm text-muted-foreground">Код для входу учнів</p>
-            <p className="font-mono text-2xl font-semibold tracking-widest tabular-nums">{c.code}</p>
+            <p className="font-mono text-2xl font-semibold tracking-widest tabular-nums">
+              {c.code}
+            </p>
           </div>
           <CopyButton text={c.code} ariaLabel={`Скопіювати код класу ${c.code}`} />
         </div>
@@ -97,10 +109,16 @@ async function Roster({ params }: Pick<PageProps<"/dashboard/classes/[id]">, "pa
               <TableBody>
                 {active.map((s, i) => (
                   <TableRow key={s.id}>
-                    <TableCell className="text-right text-muted-foreground tabular-nums">{i + 1}</TableCell>
+                    <TableCell className="text-right text-muted-foreground tabular-nums">
+                      {i + 1}
+                    </TableCell>
                     <TableCell className="font-medium">{s.name}</TableCell>
                     <TableCell className="text-muted-foreground">
-                      {s.locked ? "вхід заблоковано на 15 хв" : s.hasPin ? "встановлено" : "ще не входив"}
+                      {s.locked
+                        ? "вхід заблоковано на 15 хв"
+                        : s.hasPin
+                          ? "встановлено"
+                          : "ще не входив"}
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-nowrap items-center justify-end gap-1">
@@ -128,11 +146,17 @@ async function Roster({ params }: Pick<PageProps<"/dashboard/classes/[id]">, "pa
                             className="flex flex-nowrap items-center gap-1"
                           >
                             <input type="hidden" name="student" value={s.id} />
-                            <Select name="to" required defaultValue="" aria-label={`Перевести ${s.name} до класу`} className="h-8 w-28 px-2">
+                            <Select
+                              name="to"
+                              required
+                              defaultValue=""
+                              aria-label={`Перевести ${s.name} до класу`}
+                              className="h-8 w-28 px-2"
+                            >
                               <option value="" disabled>
                                 До класу…
                               </option>
-                              {others.map(o => (
+                              {others.map((o) => (
                                 <option key={o.id} value={o.id}>
                                   {o.name}
                                 </option>
@@ -168,9 +192,11 @@ async function Roster({ params }: Pick<PageProps<"/dashboard/classes/[id]">, "pa
 
       {archived.length > 0 && (
         <details className="max-w-xl">
-          <summary className="cursor-pointer text-sm font-medium tabular-nums">Архів · {archived.length}</summary>
+          <summary className="cursor-pointer text-sm font-medium tabular-nums">
+            Архів · {archived.length}
+          </summary>
           <ul className="mt-2 grid text-sm">
-            {archived.map(s => (
+            {archived.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-4 border-b py-1">
                 {s.name}
                 <ActionForm action={restoreStudent} className="justify-items-end">

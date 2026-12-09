@@ -9,9 +9,23 @@ import { FormError } from "@/components/form-error";
 import { saveMaterial, type FormState } from "./actions";
 import { MATERIAL_TYPES, TYPE_LABEL } from "./types";
 
-type Values = { id?: number; title: string; url: string; type: string; subjectId: number; grade: number | null; topic: string };
+type Values = {
+  id?: number;
+  title: string;
+  url: string;
+  type: string;
+  subjectId: number;
+  grade: number | null;
+  topic: string;
+};
 
-export function MaterialForm({ values, subjects }: { values?: Values; subjects: { id: number; name: string }[] }) {
+export function MaterialForm({
+  values,
+  subjects,
+}: {
+  values?: Values;
+  subjects: { id: number; name: string }[];
+}) {
   const [title, setTitle] = useState(values?.title ?? "");
   const [url, setUrl] = useState(values?.url ?? "");
   const [type, setType] = useState(values?.type ?? "");
@@ -37,20 +51,43 @@ export function MaterialForm({ values, subjects }: { values?: Values; subjects: 
       {values?.id && <input type="hidden" name="id" value={values.id} />}
       <div className="grid gap-1.5">
         <Label htmlFor="title">Назва</Label>
-        <Input id="title" name="title" required maxLength={200} value={title} onChange={e => setTitle(e.target.value)} aria-invalid={Boolean(state?.error)} />
+        <Input
+          id="title"
+          name="title"
+          required
+          maxLength={200}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          aria-invalid={Boolean(state?.error)}
+        />
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="url">Посилання</Label>
-        <Input id="url" name="url" type="url" required placeholder="https://" value={url} onChange={e => setUrl(e.target.value)} aria-invalid={Boolean(state?.error)} />
+        <Input
+          id="url"
+          name="url"
+          type="url"
+          required
+          placeholder="https://"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          aria-invalid={Boolean(state?.error)}
+        />
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="grid gap-1.5">
           <Label htmlFor="type">Тип</Label>
-          <Select id="type" name="type" required value={type} onChange={e => setType(e.target.value)}>
+          <Select
+            id="type"
+            name="type"
+            required
+            value={type}
+            onChange={(e) => setType(e.target.value)}
+          >
             <option value="" disabled>
               Оберіть
             </option>
-            {MATERIAL_TYPES.map(t => (
+            {MATERIAL_TYPES.map((t) => (
               <option key={t} value={t}>
                 {TYPE_LABEL[t]}
               </option>
@@ -59,11 +96,17 @@ export function MaterialForm({ values, subjects }: { values?: Values; subjects: 
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="subject">Предмет</Label>
-          <Select id="subject" name="subject" required value={subject} onChange={e => setSubject(e.target.value)}>
+          <Select
+            id="subject"
+            name="subject"
+            required
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+          >
             <option value="" disabled>
               Оберіть
             </option>
-            {subjects.map(s => (
+            {subjects.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
@@ -72,9 +115,9 @@ export function MaterialForm({ values, subjects }: { values?: Values; subjects: 
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="grade">Клас</Label>
-          <Select id="grade" name="grade" value={grade} onChange={e => setGrade(e.target.value)}>
+          <Select id="grade" name="grade" value={grade} onChange={(e) => setGrade(e.target.value)}>
             <option value="">Будь-який</option>
-            {Array.from({ length: 11 }, (_, i) => i + 1).map(g => (
+            {Array.from({ length: 11 }, (_, i) => i + 1).map((g) => (
               <option key={g} value={g}>
                 {g}
               </option>
@@ -84,7 +127,13 @@ export function MaterialForm({ values, subjects }: { values?: Values; subjects: 
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="topic">Тема</Label>
-        <Input id="topic" name="topic" maxLength={200} value={topic} onChange={e => setTopic(e.target.value)} />
+        <Input
+          id="topic"
+          name="topic"
+          maxLength={200}
+          value={topic}
+          onChange={(e) => setTopic(e.target.value)}
+        />
       </div>
       <FormError>{state?.error}</FormError>
       <div className="flex gap-2">

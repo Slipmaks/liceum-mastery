@@ -34,11 +34,19 @@ export async function loginStudent(_: FormState, fd: FormData): Promise<FormStat
     .select({ id: students.id, pinHash: students.pinHash, lockedUntil: students.lockedUntil })
     .from(students)
     .innerJoin(classes, eq(classes.id, students.classId))
-    .where(and(eq(students.id, Number(fd.get("student")) || 0), eq(classes.code, normalizeClassCode(str(fd, "code"))), isNull(students.archivedAt)));
+    .where(
+      and(
+        eq(students.id, Number(fd.get("student")) || 0),
+        eq(classes.code, normalizeClassCode(str(fd, "code"))),
+        isNull(students.archivedAt),
+      ),
+    );
   if (!s) return { error: "Учня не знайдено. Почніть спочатку." };
 
   if (s.lockedUntil && s.lockedUntil > new Date())
-    return { error: `Забагато невдалих спроб. Спробуйте через ${Math.ceil((s.lockedUntil.getTime() - Date.now()) / 60_000)} хв.` };
+    return {
+      error: `Забагато невдалих спроб. Спробуйте через ${Math.ceil((s.lockedUntil.getTime() - Date.now()) / 60_000)} хв.`,
+    };
 
   if (s.pinHash === null) {
     if (pin !== str(fd, "repeat")) return { error: "PIN-коди не збігаються." };
@@ -60,7 +68,10 @@ export async function loginStudent(_: FormState, fd: FormData): Promise<FormStat
       .where(eq(students.id, s.id))
       .returning({ failedPins: students.failedPins });
     return r.failedPins === 0
-      ? { error: "Забагато невдалих спроб. Вхід заблоковано на 15 хв. Якщо забули PIN, зверніться до класного керівника." }
+      ? {
+          error:
+            "Забагато невдалих спроб. Вхід заблоковано на 15 хв. Якщо забули PIN, зверніться до класного керівника.",
+        }
       : { error: `Невірний PIN. Залишилось спроб: ${MAX_PINS - r.failedPins}.` };
   } else {
     await db.update(students).set({ failedPins: 0 }).where(eq(students.id, s.id));
@@ -93,7 +104,12 @@ export async function quickLogin(_: FormState, fd: FormData): Promise<FormState>
     redirect("/student");
   }
   const email = Object.hasOwn(DEMO_STAFF, role) ? DEMO_STAFF[role] : null;
-  const [u] = email ? await db.select({ id: users.id }).from(users).where(and(eq(users.email, email), isNull(users.archivedAt))) : [];
+  const [u] = email
+    ? await db
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.email, email), isNull(users.archivedAt)))
+    : [];
   if (!u) return { error: "Демо-дані не знайдено." };
   await createSession({ userId: u.id });
   redirect("/dashboard");
@@ -113,18 +129,35 @@ export async function acceptInvite(_: FormState, fd: FormData): Promise<FormStat
   if (password !== String(fd.get("repeat") ?? "")) return { error: "Паролі не збігаються." };
 
   const tokenHash = createHash("sha256").update(str(fd, "token")).digest("hex");
-  const open = and(eq(invites.tokenHash, tokenHash), isNull(invites.usedAt), gt(invites.expiresAt, sql`now()`));
+  const open = and(
+    eq(invites.tokenHash, tokenHash),
+    isNull(invites.usedAt),
+    gt(invites.expiresAt, sql`now()`),
+  );
   const [invite] = await db.select().from(invites).where(open);
   if (!invite) return { error: "Посилання вже використано або воно застаріло. Попросіть нове." };
-  const [taken] = await db.select({ id: users.id }).from(users).where(eq(users.email, invite.email));
+  const [taken] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, invite.email));
   if (taken) return { error: "Користувач з цим email уже є. Увійдіть зі своїм паролем." };
 
   // Claim the invite first: a double submit can't create two accounts.
-  const [claimed] = await db.update(invites).set({ usedAt: sql`now()` }).where(open).returning({ email: invites.email });
+  const [claimed] = await db
+    .update(invites)
+    .set({ usedAt: sql`now()` })
+    .where(open)
+    .returning({ email: invites.email });
   if (!claimed) return { error: "Посилання вже використано." };
   const [u] = await db
     .insert(users)
-    .values({ schoolId: invite.schoolId, email: invite.email, name, rank: invite.rank, passwordHash: await hashSecret(password) })
+    .values({
+      schoolId: invite.schoolId,
+      email: invite.email,
+      name,
+      rank: invite.rank,
+      passwordHash: await hashSecret(password),
+    })
     .returning({ id: users.id });
   await createSession({ userId: u.id });
   redirect("/dashboard");

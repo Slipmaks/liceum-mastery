@@ -1,9 +1,28 @@
 "use client";
 // The test screen: PRODUCT.md › Taking a test, Anti-cheat; visual rules in DESIGN.md.
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CircleAlert, Clock, LayoutGrid, Lock, Maximize, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Check,
+  CircleAlert,
+  Clock,
+  LayoutGrid,
+  Lock,
+  Maximize,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/form-error";
 import { SheetStrip, type CellState } from "@/components/sheet-strip";
@@ -26,7 +45,8 @@ const HINT: Partial<Record<StudentQuestion["type"], string>> = {
 const LOCK_REASON: Record<LockReason, string> = {
   hidden: "Ви згорнули тест або перейшли в іншу вкладку чи застосунок.",
   pagehide: "Сторінку тесту було закрито.",
-  reopen: "Тест відкрили ще раз: після оновлення сторінки, у новій вкладці або після виходу з тесту.",
+  reopen:
+    "Тест відкрили ще раз: після оновлення сторінки, у новій вкладці або після виходу з тесту.",
   fullscreen_exit: "Ви вийшли з повноекранного режиму.",
   second_device: "У ваш акаунт увійшли з іншого пристрою.",
 };
@@ -36,7 +56,10 @@ const onFullscreenChange = (cb: () => void) => {
   document.addEventListener("fullscreenchange", cb);
   return () => document.removeEventListener("fullscreenchange", cb);
 };
-const needsFullscreen = () => document.fullscreenEnabled && matchMedia("(pointer: fine)").matches && !document.fullscreenElement;
+const needsFullscreen = () =>
+  document.fullscreenEnabled &&
+  matchMedia("(pointer: fine)").matches &&
+  !document.fullscreenElement;
 
 type Props = {
   attemptId: number;
@@ -50,7 +73,16 @@ type Props = {
   backHref?: string;
 };
 
-export function TestScreen({ attemptId, subject, title, questions, initialAnswers, initial, preview = false, backHref }: Props) {
+export function TestScreen({
+  attemptId,
+  subject,
+  title,
+  questions,
+  initialAnswers,
+  initial,
+  preview = false,
+  backHref,
+}: Props) {
   const router = useRouter();
   const [q, setQ] = useState(0);
   const [answers, setAnswers] = useState(initialAnswers);
@@ -67,7 +99,10 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
   const [fullscreenFailed, setFullscreenFailed] = useState(false);
   const [submitting, startSubmit] = useTransition();
   const [submitFailed, setSubmitFailed] = useState(false);
-  const wantsFullscreen = useSyncExternalStore(onFullscreenChange, needsFullscreen, () => false) && !fullscreenFailed && !preview;
+  const wantsFullscreen =
+    useSyncExternalStore(onFullscreenChange, needsFullscreen, () => false) &&
+    !fullscreenFailed &&
+    !preview;
   const pending = useRef(new Map<number, AnswerResponse | null>());
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const sheetToggleRef = useRef<HTMLButtonElement | null>(null);
@@ -80,8 +115,8 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
       if (s.status === "finished") router.refresh();
       else if (s.status === "in_progress" && seq !== lockSeq.current) return;
       else {
-        if (s.status === "locked") setLockReason(r => s.lockReason ?? r);
-        setLocked(prev => {
+        if (s.status === "locked") setLockReason((r) => s.lockReason ?? r);
+        setLocked((prev) => {
           if (prev && s.status !== "locked") setUnlockedNotice(true);
           else if (s.status === "locked") setUnlockedNotice(false);
           return s.status === "locked";
@@ -93,7 +128,10 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
   // At 00:00 ask the server (it finalises the attempt); a failed ask means we are offline, and the screen says so.
   const poll = useCallback(() => {
     const seq = lockSeq.current;
-    pollAttempt(attemptId).then(s => apply(s, seq), () => setPollOffline(true));
+    pollAttempt(attemptId).then(
+      (s) => apply(s, seq),
+      () => setPollOffline(true),
+    );
   }, [attemptId, apply]);
   const left = useCountdown(initial.remainingMs, () => !preview && poll());
   const submit = () =>
@@ -113,13 +151,17 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
     if (preview || opened.current) return;
     opened.current = true;
     const seq = lockSeq.current;
-    openAttempt(attemptId).then(s => apply(s, seq), () => setPollOffline(true));
+    openAttempt(attemptId).then(
+      (s) => apply(s, seq),
+      () => setPollOffline(true),
+    );
   }, [attemptId, apply, preview]);
 
   // Anti-cheat: every event goes to the server; the ones that lock also lock the screen at once.
   useEffect(() => {
     if (preview) return;
-    const send = (type: string) => navigator.sendBeacon(`/student/attempt/${attemptId}/event`, type);
+    const send = (type: string) =>
+      navigator.sendBeacon(`/student/attempt/${attemptId}/event`, type);
     const lock = (type: LockReason) => {
       send(type);
       lockSeq.current++;
@@ -144,13 +186,13 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
     document.addEventListener("fullscreenchange", onFullscreen);
     window.addEventListener("pagehide", onPagehide);
     window.addEventListener("blur", onBlur);
-    blocked.forEach(t => document.addEventListener(t, block));
+    blocked.forEach((t) => document.addEventListener(t, block));
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("fullscreenchange", onFullscreen);
       window.removeEventListener("pagehide", onPagehide);
       window.removeEventListener("blur", onBlur);
-      blocked.forEach(t => document.removeEventListener(t, block));
+      blocked.forEach((t) => document.removeEventListener(t, block));
     };
   }, [attemptId, preview]);
 
@@ -159,18 +201,21 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
   useEffect(() => {
     if (preview) return;
     const roots = [document.documentElement, document.body];
-    roots.forEach(el => (el.style.overscrollBehaviorY = "none"));
+    roots.forEach((el) => (el.style.overscrollBehaviorY = "none"));
     let wake: WakeLockSentinel | null = null;
     const keepAwake = () => {
       if (document.visibilityState === "visible" && "wakeLock" in navigator)
-        navigator.wakeLock.request("screen").then(w => (wake = w), () => {});
+        navigator.wakeLock.request("screen").then(
+          (w) => (wake = w),
+          () => {},
+        );
     };
     keepAwake();
     document.addEventListener("visibilitychange", keepAwake);
     return () => {
       document.removeEventListener("visibilitychange", keepAwake);
       void wake?.release();
-      roots.forEach(el => (el.style.overscrollBehaviorY = ""));
+      roots.forEach((el) => (el.style.overscrollBehaviorY = ""));
     };
   }, [preview]);
 
@@ -218,14 +263,24 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
         return;
       }
       if (e.key === "Tab" && sheetRef.current) {
-        const focusables = [...sheetRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')];
+        const focusables = [
+          ...sheetRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+          ),
+        ];
         if (focusables.length === 0) return;
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
-        if (e.shiftKey && (document.activeElement === first || !sheetRef.current.contains(document.activeElement))) {
+        if (
+          e.shiftKey &&
+          (document.activeElement === first || !sheetRef.current.contains(document.activeElement))
+        ) {
           e.preventDefault();
           last.focus();
-        } else if (!e.shiftKey && (document.activeElement === last || !sheetRef.current.contains(document.activeElement))) {
+        } else if (
+          !e.shiftKey &&
+          (document.activeElement === last || !sheetRef.current.contains(document.activeElement))
+        ) {
           e.preventDefault();
           first.focus();
         }
@@ -267,7 +322,7 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
   }, [locked, flush]);
 
   const question = questions[q];
-  const states: CellState[] = questions.map(x => {
+  const states: CellState[] = questions.map((x) => {
     const r = answers[x.id];
     if (r === undefined) return "empty";
     if (x.kind === "match") {
@@ -277,16 +332,21 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
     }
     return "done";
   });
-  const doneCount = states.filter(s => s === "done").length;
-  const partialCount = states.filter(s => s === "partial").length;
-  const emptyCount = states.filter(s => s === "empty").length;
+  const doneCount = states.filter((s) => s === "done").length;
+  const partialCount = states.filter((s) => s === "partial").length;
+  const emptyCount = states.filter((s) => s === "empty").length;
   const incompleteCount = emptyCount + partialCount;
   const last = q === questions.length - 1;
 
   const timerBand = left < 60 ? "critical" : left < 300 ? "warning" : "normal";
   // One-off notices come before the timer band, so the band text cannot swallow «Вчитель дозволив продовжити».
   const liveStatus = locked
-    ? ["Тест призупинено.", lockReason && LOCK_REASON[lockReason], unsaved ? "Не всі відповіді ще збережено." : "Усі попередні відповіді збережено.", "Зверніться до вчителя."]
+    ? [
+        "Тест призупинено.",
+        lockReason && LOCK_REASON[lockReason],
+        unsaved ? "Не всі відповіді ще збережено." : "Усі попередні відповіді збережено.",
+        "Зверніться до вчителя.",
+      ]
         .filter(Boolean)
         .join(" ")
     : unlockedNotice
@@ -303,7 +363,7 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
     const qid = question.id;
     setUnlockedNotice(false);
     if (question.kind === "order") setOrderNotice(true);
-    setAnswers(prev => {
+    setAnswers((prev) => {
       const next = { ...prev };
       if (r === null) delete next[qid];
       else next[qid] = r;
@@ -330,8 +390,12 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
             <Lock className="size-6" aria-hidden />
           </span>
           <h1 className="text-2xl font-semibold">Тест призупинено</h1>
-          {lockReason && <p className="max-w-xs text-pretty text-foreground">{LOCK_REASON[lockReason]}</p>}
-          <p className="max-w-xs text-pretty text-muted-foreground">Зверніться до вчителя, щоб він дозволив продовжити.</p>
+          {lockReason && (
+            <p className="max-w-xs text-pretty text-foreground">{LOCK_REASON[lockReason]}</p>
+          )}
+          <p className="max-w-xs text-pretty text-muted-foreground">
+            Зверніться до вчителя, щоб він дозволив продовжити.
+          </p>
         </div>
         <Timer seconds={left} />
         <p className="text-sm text-muted-foreground">Час тесту не зупиняється.</p>
@@ -341,7 +405,9 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
             : "Усі попередні відповіді збережено. Не оновлюйте сторінку — тест відкриється сам після дозволу вчителя."}
         </p>
         <p className="text-xs text-muted-foreground" role={pollOffline ? "status" : undefined}>
-          {pollOffline ? "Немає зв’язку — перевірю, щойно мережа відновиться." : "Перевіряємо дозвіл кожні 5 с."}
+          {pollOffline
+            ? "Немає зв’язку — перевірю, щойно мережа відновиться."
+            : "Перевіряємо дозвіл кожні 5 с."}
         </p>
       </Centered>
     );
@@ -352,11 +418,14 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
       <Centered>
         <h1 className="text-2xl font-semibold text-balance">{title}</h1>
         <p className="max-w-sm text-pretty text-muted-foreground">
-          Тест відкриється на весь екран. Не виходьте з повноекранного режиму й не перемикайте вкладки: тест буде призупинено.
+          Тест відкриється на весь екран. Не виходьте з повноекранного режиму й не перемикайте
+          вкладки: тест буде призупинено.
         </p>
         <Button
           className={cn("mt-2 h-12 px-6 text-base", EXAM_BTN)}
-          onClick={() => document.documentElement.requestFullscreen().catch(() => setFullscreenFailed(true))}
+          onClick={() =>
+            document.documentElement.requestFullscreen().catch(() => setFullscreenFailed(true))
+          }
         >
           <Maximize aria-hidden /> {Object.keys(answers).length ? "Продовжити" : "Розпочати"}
         </Button>
@@ -382,12 +451,22 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
           </div>
           <Timer seconds={left} />
         </div>
-        <SheetStrip states={states} current={q} numbered onSelect={go} className="mt-3 gap-1" cellClassName="h-7 min-w-6 flex-1" />
+        <SheetStrip
+          states={states}
+          current={q}
+          numbered
+          onSelect={go}
+          className="mt-3 gap-1"
+          cellClassName="h-7 min-w-6 flex-1"
+        />
         {preview && (
           <div className="mt-2 flex items-center justify-between gap-3 rounded-md bg-muted px-3 py-2 text-sm">
             <span>Попередній перегляд: відповіді не зберігаються.</span>
             {backHref && (
-              <Link href={backHref} className="shrink-0 font-medium underline-offset-4 hover:underline">
+              <Link
+                href={backHref}
+                className="shrink-0 font-medium underline-offset-4 hover:underline"
+              >
                 До тесту
               </Link>
             )}
@@ -395,7 +474,9 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
         )}
         {left === 0 && !preview && (
           <p role="status" className="mt-2 rounded-md bg-muted px-3 py-2 text-sm text-pretty">
-            {pollOffline ? "Час вийшов. Немає зв’язку — тест завершиться, щойно мережа відновиться." : "Час вийшов — завершуємо тест…"}
+            {pollOffline
+              ? "Час вийшов. Немає зв’язку — тест завершиться, щойно мережа відновиться."
+              : "Час вийшов — завершуємо тест…"}
           </p>
         )}
         {unsaved && (
@@ -407,19 +488,31 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
 
       <main className="flex-1 overflow-y-auto px-4 pt-5 pb-8">
         <h1 className="text-lg leading-relaxed font-medium text-pretty">{question.prompt}</h1>
-        {HINT[question.type] && <p className="mt-1 text-sm text-muted-foreground">{HINT[question.type]}</p>}
+        {HINT[question.type] && (
+          <p className="mt-1 text-sm text-muted-foreground">{HINT[question.type]}</p>
+        )}
         <div className="mt-4">
           {question.kind === "choice" ? (
-            <Choices key={question.id} question={question} value={(answers[question.id] as string[]) ?? []} onChange={set} />
+            <Choices
+              key={question.id}
+              question={question}
+              value={(answers[question.id] as string[]) ?? []}
+              onChange={set}
+            />
           ) : question.kind === "match" ? (
-            <Match key={question.id} question={question} value={(answers[question.id] as Record<string, string>) ?? {}} onChange={set} />
+            <Match
+              key={question.id}
+              question={question}
+              value={(answers[question.id] as Record<string, string>) ?? {}}
+              onChange={set}
+            />
           ) : (
             <Order
               key={question.id}
               touched={question.id in answers}
               savedNotice={orderNotice}
               question={question}
-              value={(answers[question.id] as string[]) ?? question.items.map(i => i.id)}
+              value={(answers[question.id] as string[]) ?? question.items.map((i) => i.id)}
               onChange={set}
             />
           )}
@@ -428,22 +521,43 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
 
       <footer className="border-t bg-background pb-[env(safe-area-inset-bottom)]">
         {sheetOpen && (
-          <div id="sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby="sheet-title" className="flex max-h-[55dvh] flex-col border-b">
+          <div
+            id="sheet"
+            ref={sheetRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sheet-title"
+            className="flex max-h-[55dvh] flex-col border-b"
+          >
             <div className="overflow-y-auto px-4 pt-3 pb-3">
               <div className="flex items-center justify-between gap-2">
                 <p id="sheet-title" className="text-sm font-medium">
                   Бланк відповідей
                 </p>
-                <Button type="button" variant="ghost" size="icon" className={cn("size-10", EXAM_BTN)} aria-label="Закрити бланк" onClick={closeSheet}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className={cn("size-10", EXAM_BTN)}
+                  aria-label="Закрити бланк"
+                  onClick={closeSheet}
+                >
                   <X aria-hidden />
                 </Button>
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="size-3 rounded-[2px] border border-primary bg-primary" aria-hidden />Є відповідь
+                  <span
+                    className="size-3 rounded-[2px] border border-primary bg-primary"
+                    aria-hidden
+                  />
+                  Є відповідь
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="relative size-3 rounded-[2px] border border-primary bg-accent after:absolute after:right-0.5 after:bottom-0.5 after:size-1 after:rounded-full after:bg-primary" aria-hidden />
+                  <span
+                    className="relative size-3 rounded-[2px] border border-primary bg-accent after:absolute after:right-0.5 after:bottom-0.5 after:size-1 after:rounded-full after:bg-primary"
+                    aria-hidden
+                  />
                   Частково
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -467,7 +581,9 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
                         : states[i] === "partial"
                           ? "border-primary bg-accent text-accent-foreground after:pointer-events-none after:absolute after:right-1 after:bottom-1 after:size-1.5 after:rounded-full after:bg-primary"
                           : "border-input bg-sheet",
-                      i === q ? "outline-2 outline-offset-2 outline-primary" : "outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                      i === q
+                        ? "outline-2 outline-offset-2 outline-primary"
+                        : "outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                     )}
                   >
                     {i + 1}
@@ -481,7 +597,9 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
                   <p className="text-sm text-pretty">
                     {incompleteCount > 0 ? (
                       <>
-                        Без повної відповіді: <span className="font-semibold tabular-nums">{incompleteCount}</span>. Після завершення змінити відповіді не можна.
+                        Без повної відповіді:{" "}
+                        <span className="font-semibold tabular-nums">{incompleteCount}</span>. Після
+                        завершення змінити відповіді не можна.
                       </>
                     ) : (
                       "Усі питання мають відповіді. Після завершення змінити відповіді не можна."
@@ -507,7 +625,8 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
                     </Button>
                   </div>
                   <FormError>
-                    {submitFailed && "Тест не надіслано. Відповіді збережено — перевірте зв’язок і натисніть «Завершити тест» ще раз. Сторінку не оновлюйте."}
+                    {submitFailed &&
+                      "Тест не надіслано. Відповіді збережено — перевірте зв’язок і натисніть «Завершити тест» ще раз. Сторінку не оновлюйте."}
                   </FormError>
                 </div>
               ) : (
@@ -529,7 +648,9 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
                   </div>
                   {(preview || unsaved) && (
                     <p className="text-xs text-muted-foreground">
-                      {preview ? "У режимі перегляду тест не надсилається." : "Дочекайтеся збереження відповідей перед завершенням."}
+                      {preview
+                        ? "У режимі перегляду тест не надсилається."
+                        : "Дочекайтеся збереження відповідей перед завершенням."}
                     </p>
                   )}
                 </div>
@@ -538,7 +659,12 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
           </div>
         )}
         <div className="grid grid-cols-[1fr_auto_1fr] gap-2 px-4 py-3">
-          <Button variant="outline" className={cn("h-12 text-base", EXAM_BTN)} disabled={q === 0} onClick={() => go(q - 1)}>
+          <Button
+            variant="outline"
+            className={cn("h-12 text-base", EXAM_BTN)}
+            disabled={q === 0}
+            onClick={() => go(q - 1)}
+          >
             <ArrowLeft aria-hidden /> Назад
           </Button>
           <Button
@@ -549,7 +675,7 @@ export function TestScreen({ attemptId, subject, title, questions, initialAnswer
             aria-controls="sheet"
             onClick={() => {
               setConfirmSubmit(false);
-              setSheetOpen(o => !o);
+              setSheetOpen((o) => !o);
             }}
           >
             <LayoutGrid aria-hidden /> Бланк
@@ -603,7 +729,11 @@ function useCountdown(remainingMs: number, onExpire: () => void) {
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
-  return <main className="flex min-h-dvh flex-col items-center justify-center gap-3 px-6 text-center select-none">{children}</main>;
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-3 px-6 text-center select-none">
+      {children}
+    </main>
+  );
 }
 
 function Timer({ seconds }: { seconds: number }) {
@@ -616,7 +746,11 @@ function Timer({ seconds }: { seconds: number }) {
       suppressHydrationWarning
       className={cn(
         "flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-base font-semibold tabular-nums",
-        seconds < 60 ? "bg-danger-soft text-destructive" : seconds < 300 ? "bg-warning-soft text-warning-foreground" : "bg-muted text-foreground",
+        seconds < 60
+          ? "bg-danger-soft text-destructive"
+          : seconds < 300
+            ? "bg-warning-soft text-warning-foreground"
+            : "bg-muted text-foreground",
       )}
     >
       <Clock className="size-4" aria-hidden />
@@ -627,8 +761,10 @@ function Timer({ seconds }: { seconds: number }) {
   );
 }
 
-const mark = "grid shrink-0 place-items-center rounded-[4px] border border-input bg-sheet font-semibold tabular-nums";
-const inked = "peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground";
+const mark =
+  "grid shrink-0 place-items-center rounded-[4px] border border-input bg-sheet font-semibold tabular-nums";
+const inked =
+  "peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground";
 
 function Choices({
   question,
@@ -641,7 +777,7 @@ function Choices({
 }) {
   const many = question.type === "many";
   const toggle = (id: string) => {
-    const next = value.includes(id) ? value.filter(v => v !== id) : [...value, id];
+    const next = value.includes(id) ? value.filter((v) => v !== id) : [...value, id];
     onChange(next.length ? next : null);
   };
   return (
@@ -678,7 +814,7 @@ function Match({
 }) {
   const [activeRow, setActiveRow] = useState(0);
   const cellRefs = useRef(new Map<string, HTMLButtonElement | null>());
-  const pairedCount = question.left.filter(l => value[l.id]).length;
+  const pairedCount = question.left.filter((l) => value[l.id]).length;
   const counts = new Map<string, number>();
   for (const l of question.left) {
     const rid = value[l.id];
@@ -689,7 +825,9 @@ function Match({
     .filter((x): x is string => x !== null);
 
   const currentLeft = question.left[activeRow] ?? question.left[0];
-  const currentRightIdx = currentLeft ? question.right.findIndex(r => r.id === value[currentLeft.id]) : -1;
+  const currentRightIdx = currentLeft
+    ? question.right.findIndex((r) => r.id === value[currentLeft.id])
+    : -1;
 
   const setCell = (leftId: string, rightId: string | null) => {
     const next = { ...value };
@@ -737,7 +875,9 @@ function Match({
               {activeRow + 1}. {currentLeft.text}
             </p>
             <p className={currentRightIdx >= 0 ? "text-foreground" : "text-muted-foreground"}>
-              {currentRightIdx >= 0 ? `→ ${LETTERS[currentRightIdx]}. ${question.right[currentRightIdx].text}` : "Оберіть літеру А–" + LETTERS[question.right.length - 1]}
+              {currentRightIdx >= 0
+                ? `→ ${LETTERS[currentRightIdx]}. ${question.right[currentRightIdx].text}`
+                : "Оберіть літеру А–" + LETTERS[question.right.length - 1]}
             </p>
           </div>
         )}
@@ -762,7 +902,11 @@ function Match({
                     <button
                       type="button"
                       onClick={() => setActiveRow(i)}
-                      className={cn("min-w-6 rounded px-1 py-1", activeRow === i && "bg-accent text-accent-foreground sm:bg-transparent sm:text-foreground")}
+                      className={cn(
+                        "min-w-6 rounded px-1 py-1",
+                        activeRow === i &&
+                          "bg-accent text-accent-foreground sm:bg-transparent sm:text-foreground",
+                      )}
                       aria-label={`Показати рядок ${i + 1}`}
                     >
                       {i + 1}
@@ -773,7 +917,7 @@ function Match({
                     return (
                       <td key={r.id} className="border border-input p-0">
                         <button
-                          ref={el => {
+                          ref={(el) => {
                             if (el) cellRefs.current.set(`${i}:${j}`, el);
                             else cellRefs.current.delete(`${i}:${j}`);
                           }}
@@ -786,7 +930,7 @@ function Match({
                             setActiveRow(i);
                             setCell(l.id, checked ? null : r.id);
                           }}
-                          onKeyDown={e => {
+                          onKeyDown={(e) => {
                             if (e.key === "ArrowRight") {
                               e.preventDefault();
                               moveFocus(i, j + 1);
@@ -821,7 +965,10 @@ function Match({
         </div>
 
         {dupLetters.length > 0 && (
-          <p role="status" className="flex items-start gap-2 rounded-md border border-input bg-muted px-3 py-2 text-sm text-foreground">
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-md border border-input bg-muted px-3 py-2 text-sm text-foreground"
+          >
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             Літеру {dupLetters.join(", ")} обрано в кількох рядках — перевірте відповідність.
           </p>
@@ -844,7 +991,7 @@ function Order({
   value: string[];
   onChange: (v: string[]) => void;
 }) {
-  const text = new Map(question.items.map(i => [i.id, i.text]));
+  const text = new Map(question.items.map((i) => [i.id, i.text]));
   const btnRefs = useRef(new Map<string, HTMLButtonElement | null>());
   const move = (from: number, to: number) => {
     const id = value[from];
@@ -852,17 +999,29 @@ function Order({
     [next[from], next[to]] = [next[to], next[from]];
     onChange(next);
     if (to === 0) requestAnimationFrame(() => btnRefs.current.get(`${id}:down`)?.focus());
-    else if (to === next.length - 1) requestAnimationFrame(() => btnRefs.current.get(`${id}:up`)?.focus());
+    else if (to === next.length - 1)
+      requestAnimationFrame(() => btnRefs.current.get(`${id}:up`)?.focus());
   };
   return (
     <div>
       <ol className="flex flex-col gap-2">
         {value.map((id, pos) => (
-          <li key={id} className="flex min-h-14 items-center gap-3 rounded-lg border bg-card py-1.5 pr-1.5 pl-3">
-            <span className={cn(mark, "size-8 text-sm", touched && "border-primary bg-primary text-primary-foreground")}>{pos + 1}</span>
+          <li
+            key={id}
+            className="flex min-h-14 items-center gap-3 rounded-lg border bg-card py-1.5 pr-1.5 pl-3"
+          >
+            <span
+              className={cn(
+                mark,
+                "size-8 text-sm",
+                touched && "border-primary bg-primary text-primary-foreground",
+              )}
+            >
+              {pos + 1}
+            </span>
             <span className="flex-1 text-base leading-snug">{text.get(id)}</span>
             <Button
-              ref={el => {
+              ref={(el) => {
                 if (el) btnRefs.current.set(`${id}:up`, el);
                 else btnRefs.current.delete(`${id}:up`);
               }}
@@ -876,7 +1035,7 @@ function Order({
               <ArrowUp aria-hidden />
             </Button>
             <Button
-              ref={el => {
+              ref={(el) => {
                 if (el) btnRefs.current.set(`${id}:down`, el);
                 else btnRefs.current.delete(`${id}:down`);
               }}
@@ -893,7 +1052,12 @@ function Order({
         ))}
       </ol>
       {!touched ? (
-        <Button type="button" variant="outline" className={cn("mt-3 h-12 w-full text-base", EXAM_BTN)} onClick={() => onChange(value)}>
+        <Button
+          type="button"
+          variant="outline"
+          className={cn("mt-3 h-12 w-full text-base", EXAM_BTN)}
+          onClick={() => onChange(value)}
+        >
           <Check aria-hidden /> Підтвердити поточний порядок
         </Button>
       ) : (

@@ -16,11 +16,15 @@ const THEME_SCRIPT = `(function(){var m=matchMedia("(prefers-color-scheme: dark)
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="uk" className={cn("h-full antialiased", "font-sans", inter.variable)} suppressHydrationWarning>
+    <html
+      lang="uk"
+      className={cn("h-full antialiased", "font-sans", inter.variable)}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

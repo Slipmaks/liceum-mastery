@@ -38,7 +38,7 @@ typography:
     fontSize: "1rem"
     fontWeight: 600
     lineHeight: 1.5
-    fontFeature: "\"tnum\""
+    fontFeature: '"tnum"'
   body:
     fontFamily: "Inter, sans-serif"
     fontSize: "1rem"
@@ -59,7 +59,7 @@ typography:
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1
-    fontFeature: "\"tnum\""
+    fontFeature: '"tnum"'
 rounded:
   cell: "2px"
   mark: "4px"
@@ -172,6 +172,7 @@ components:
 # Design System: Liceum Mastery
 
 <!-- impeccable:design-map -->
+
 Name: Liceum Mastery
 Colors: primary: ballpoint-ink oklch(0.45 0.17 263); neutral: paper oklch(0.99 0.003 250); status: lock-red oklch(0.53 0.2 27); primary: ink-wash oklch(0.95 0.025 263) (+15 more in the sidecar)
 Fonts: Inter (headline, prompt, title, body, body-sm, label, cell-numeral)
@@ -179,12 +180,13 @@ Spacing: hair 2px, xs 4px, sm 8px, md 12px, lg 16px, xl 20px, 2xl 32px
 Radius: cell 2px, mark 4px, sm 0.3rem, md 0.4rem, lg 0.5rem
 North Star: "The Exam Paper"
 Rules:
+
 - The Ink Means You Rule. Ballpoint blue marks what the student has written or the action that moves them forward.
 - The Status Means One Thing Rule. Red is locked or under one minute; amber is suspected cheating or under five minutes; green is submitted.
 - The Graphite Selection Rule. A non-answer selected state (a pressed filter) fills with graphite, so ink stays reserved for marks.
 - The Tabular Rule. Every number a user compares or watches change (timer, «4/12», row numbers, times, filter counts) uses `tabular-nums`.
 - The Two Densities Rule. Student touch targets are at least 48px tall (option rows 56px, nav buttons 48px, reorder buttons 44px square minimum) with an 18px prompt.
-Don't:
+  Don't:
 - Don't use ballpoint blue for anything but the student's mark, the current-cell outline, focus, or the primary action.
 - Don't use red, amber or green outside their single meanings, or add a fourth status hue.
 - Don't animate anything on the test screen: no progress bars, transitions, confetti or entrance motion.
@@ -192,7 +194,7 @@ Don't:
 - Don't add shadows to show hierarchy; use paper tone and hairlines.
 - Don't turn the answer sheet into a progress bar or percentage.
 - Don't put a text badge on the cheating flag; it is an icon explained by the legend, and it must not change row height.
-Do:
+  Do:
 - Do fill a cell with solid ink to mean "answered", and use the same cell on every surface that shows progress.
 - Do keep student targets at 48px or more and the prompt at 18px.
 - Do use `tabular-nums` for every timer, count and number column.
@@ -200,6 +202,6 @@ Do:
 - Do keep the class table in class-list order and pin locked students in the strip above it, each with «Дозволити продовжити».
 - Do write all UI text in Ukrainian.
 - (+1 more)
-Map: src/app/globals.css
-Map: src/app/layout.tsx
-Full: .impeccable/design-full.md (read a section when you need its detail)
+  Map: src/app/globals.css
+  Map: src/app/layout.tsx
+  Full: .impeccable/design-full.md (read a section when you need its detail)

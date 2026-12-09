@@ -3,7 +3,15 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { assignments, attempts, classes, questions, retakeGrants, subjects, tests } from "@/db/schema";
+import {
+  assignments,
+  attempts,
+  classes,
+  questions,
+  retakeGrants,
+  subjects,
+  tests,
+} from "@/db/schema";
 import { requireStudent } from "@/lib/auth";
 import { finalizeDue, visibleTo } from "@/lib/attempt";
 import { questionsLabel } from "@/lib/format";
@@ -33,19 +41,29 @@ async function Home() {
   const [[cls], open] = await db.batch([
     db.select({ name: classes.name }).from(classes).where(eq(classes.id, me.classId)),
     db
-      .select({ id: assignments.id, testId: assignments.testId, title: tests.title, subject: subjects.name, minutes: tests.timeLimitMin })
+      .select({
+        id: assignments.id,
+        testId: assignments.testId,
+        title: tests.title,
+        subject: subjects.name,
+        minutes: tests.timeLimitMin,
+      })
       .from(assignments)
       .innerJoin(tests, eq(tests.id, assignments.testId))
       .innerJoin(subjects, eq(subjects.id, tests.subjectId))
       .where(visibleTo(me))
       .orderBy(desc(assignments.openedAt)),
   ]);
-  const ids = open.map(a => a.id);
-  const testIds = [...new Set(open.map(a => a.testId))];
+  const ids = open.map((a) => a.id);
+  const testIds = [...new Set(open.map((a) => a.testId))];
   const [mine, grants, qCounts] = ids.length
     ? await db.batch([
         db
-          .select({ assignmentId: attempts.assignmentId, status: attempts.status, opened: attempts.opened })
+          .select({
+            assignmentId: attempts.assignmentId,
+            status: attempts.status,
+            opened: attempts.opened,
+          })
           .from(attempts)
           .where(and(eq(attempts.studentId, me.id), inArray(attempts.assignmentId, ids))),
         db
@@ -61,12 +79,12 @@ async function Home() {
       ])
     : [[], [], []];
 
-  const qCountByTest = new Map(qCounts.map(q => [q.testId, q.n]));
+  const qCountByTest = new Map(qCounts.map((q) => [q.testId, q.n]));
   const items = open
-    .map(a => {
-      const tries = mine.filter(t => t.assignmentId === a.id);
-      const allowed = 1 + (grants.find(g => g.assignmentId === a.id)?.n ?? 0);
-      const current = tries.find(t => t.status !== "finished");
+    .map((a) => {
+      const tries = mine.filter((t) => t.assignmentId === a.id);
+      const allowed = 1 + (grants.find((g) => g.assignmentId === a.id)?.n ?? 0);
+      const current = tries.find((t) => t.status !== "finished");
       const resume = !!current;
       // Opening an attempt that was already opened is a reopen, and the server locks it (PRODUCT.md › Anti-cheat).
       const paused = current?.status === "locked";
@@ -90,7 +108,9 @@ async function Home() {
       </header>
 
       {items.length === 0 ? (
-        <p className="text-muted-foreground">Відкритих тестів поки немає. Тест з’явиться тут, коли вчитель його відкриє.</p>
+        <p className="text-muted-foreground">
+          Відкритих тестів поки немає. Тест з’явиться тут, коли вчитель його відкриє.
+        </p>
       ) : (
         <ul className="grid gap-3">
           {items.map(({ a, tries, resume, paused, wouldLock, done, qCount }) => (
@@ -128,7 +148,10 @@ async function Home() {
                   ) : resume ? (
                     <form action={startAttempt}>
                       <input type="hidden" name="assignment" value={a.id} />
-                      <SubmitButton className="h-12 w-full text-base" pendingLabel="Відкриваю тест…">
+                      <SubmitButton
+                        className="h-12 w-full text-base"
+                        pendingLabel="Відкриваю тест…"
+                      >
                         {paused ? "До тесту" : "Продовжити"}
                       </SubmitButton>
                     </form>

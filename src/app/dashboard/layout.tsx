@@ -36,7 +36,9 @@ export default function StaffLayout({ children }: LayoutProps<"/dashboard">) {
         <header className="border-b bg-sidebar lg:hidden">
           <div className="flex items-center justify-between gap-3 border-b border-sidebar-border px-3 py-2">
             <div className="min-w-0">
-              <p className="font-semibold leading-tight text-sidebar-accent-foreground">Liceum Mastery</p>
+              <p className="leading-tight font-semibold text-sidebar-accent-foreground">
+                Liceum Mastery
+              </p>
               <Suspense>
                 <School className="truncate text-xs text-muted-foreground" />
               </Suspense>
@@ -63,13 +65,22 @@ export default function StaffLayout({ children }: LayoutProps<"/dashboard">) {
 
 async function School({ className }: { className?: string }) {
   const me = await requireStaff();
-  const [s] = await db.select({ name: schools.name }).from(schools).where(eq(schools.id, me.schoolId));
+  const [s] = await db
+    .select({ name: schools.name })
+    .from(schools)
+    .where(eq(schools.id, me.schoolId));
   return <p className={className}>{s.name}</p>;
 }
 
 async function StaffNav({ className }: { className?: string }) {
   const me = await requireStaff();
-  const [homeroom] = isAdmin(me) ? [] : await db.select({ id: classes.id }).from(classes).where(eq(classes.homeroomTeacherId, me.id)).limit(1);
+  const [homeroom] = isAdmin(me)
+    ? []
+    : await db
+        .select({ id: classes.id })
+        .from(classes)
+        .where(eq(classes.homeroomTeacherId, me.id))
+        .limit(1);
   const sections: Section[] = isAdmin(me) ? ["classes", "school"] : homeroom ? ["classes"] : [];
   return <Nav className={className} sections={sections} />;
 }
@@ -92,11 +103,14 @@ async function Me() {
   const me = await requireStaff();
   return (
     <>
-      <Link href="/dashboard/profile" className="font-medium text-sidebar-accent-foreground underline-offset-4 hover:underline">
+      <Link
+        href="/dashboard/profile"
+        className="font-medium text-sidebar-accent-foreground underline-offset-4 hover:underline"
+      >
         {me.name}
       </Link>
       <p className="text-muted-foreground">{me.title}</p>
-      <div className="-ml-2.5 mt-2 flex items-center justify-between">
+      <div className="mt-2 -ml-2.5 flex items-center justify-between">
         <LogoutButton />
         <ThemeToggle />
       </div>

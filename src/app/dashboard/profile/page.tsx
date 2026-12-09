@@ -26,7 +26,11 @@ async function Profile() {
   const [u] = await db.select({ email: users.email }).from(users).where(eq(users.id, me.id));
   return (
     <>
-      <ProfileForm email={u.email} rankLabel={RANK_LABEL[me.rank]} initial={{ name: me.name, title: me.title ?? "" }} />
+      <ProfileForm
+        email={u.email}
+        rankLabel={RANK_LABEL[me.rank]}
+        initial={{ name: me.name, title: me.title ?? "" }}
+      />
       <section className="grid gap-3">
         <h2 className="text-lg font-semibold">Змінити пароль</h2>
         <PasswordForm />

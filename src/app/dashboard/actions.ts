@@ -3,7 +3,19 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { assignmentStudents, assignments, attemptEvents, attempts, classes, questions, retakeGrants, sessions, students, subjects, tests } from "@/db/schema";
+import {
+  assignmentStudents,
+  assignments,
+  attemptEvents,
+  attempts,
+  classes,
+  questions,
+  retakeGrants,
+  sessions,
+  students,
+  subjects,
+  tests,
+} from "@/db/schema";
 import { requireStaff } from "@/lib/auth";
 import { finalizeDue } from "@/lib/attempt";
 import { canOpen, getAssignment, monitorView, schoolSubjects, type MonitorView } from "@/lib/staff";
@@ -17,13 +29,29 @@ const ids = (fd: FormData, k: string) => fd.getAll(k).map(Number).filter(Number.
 export async function openTest(fd: FormData): Promise<ActionResult> {
   const me = await requireStaff();
   const [[test], [cls]] = await db.batch([
-    db.select({ id: tests.id, authorId: tests.authorId, title: tests.title }).from(tests).where(and(eq(tests.id, num(fd, "test")), eq(tests.schoolId, me.schoolId))),
-    db.select({ id: classes.id }).from(classes).where(and(eq(classes.id, num(fd, "class")), eq(classes.schoolId, me.schoolId))),
+    db
+      .select({ id: tests.id, authorId: tests.authorId, title: tests.title })
+      .from(tests)
+      .where(and(eq(tests.id, num(fd, "test")), eq(tests.schoolId, me.schoolId))),
+    db
+      .select({ id: classes.id })
+      .from(classes)
+      .where(and(eq(classes.id, num(fd, "class")), eq(classes.schoolId, me.schoolId))),
   ]);
-  if (!test || !canOpen(me, test)) return { error: "Цей тест не можна відкрити: його видалено або у вас немає на це права." };
+  if (!test || !canOpen(me, test))
+    return { error: "Цей тест не можна відкрити: його видалено або у вас немає на це права." };
   if (!cls) return { error: "Цього класу вже немає. Оберіть інший." };
-  const qs = await db.select({ type: questions.type, prompt: questions.prompt, points: questions.points, data: questions.data }).from(questions).where(eq(questions.testId, test.id));
-  if (problems({ title: test.title, questions: qs }).length) redirect(`/dashboard/tests/${test.id}`);
+  const qs = await db
+    .select({
+      type: questions.type,
+      prompt: questions.prompt,
+      points: questions.points,
+      data: questions.data,
+    })
+    .from(questions)
+    .where(eq(questions.testId, test.id));
+  if (problems({ title: test.title, questions: qs }).length)
+    redirect(`/dashboard/tests/${test.id}`);
   const wholeClass = fd.get("whole") === "on";
   const picked = wholeClass
     ? []
@@ -31,15 +59,28 @@ export async function openTest(fd: FormData): Promise<ActionResult> {
         await db
           .select({ id: students.id })
           .from(students)
-          .where(and(eq(students.classId, cls.id), isNull(students.archivedAt), inArray(students.id, [0, ...ids(fd, "student")])))
-      ).map(s => s.id);
-  if (!wholeClass && picked.length === 0) redirect(`/dashboard/tests/${test.id}?class=${cls.id}&empty=1`);
+          .where(
+            and(
+              eq(students.classId, cls.id),
+              isNull(students.archivedAt),
+              inArray(students.id, [0, ...ids(fd, "student")]),
+            ),
+          )
+      ).map((s) => s.id);
+  if (!wholeClass && picked.length === 0)
+    redirect(`/dashboard/tests/${test.id}?class=${cls.id}&empty=1`);
 
   const [, [a]] = await db.batch([
     db.update(tests).set({ status: "locked" }).where(eq(tests.id, test.id)),
-    db.insert(assignments).values({ testId: test.id, classId: cls.id, openedBy: me.id, wholeClass }).returning({ id: assignments.id }),
+    db
+      .insert(assignments)
+      .values({ testId: test.id, classId: cls.id, openedBy: me.id, wholeClass })
+      .returning({ id: assignments.id }),
   ]);
-  if (picked.length) await db.insert(assignmentStudents).values(picked.map(studentId => ({ assignmentId: a.id, studentId })));
+  if (picked.length)
+    await db
+      .insert(assignmentStudents)
+      .values(picked.map((studentId) => ({ assignmentId: a.id, studentId })));
   redirect(`/dashboard/assignments/${a.id}`);
 }
 
@@ -58,10 +99,19 @@ export async function addStudents(fd: FormData): Promise<ActionResult> {
         eq(students.classId, a.classId),
         isNull(students.archivedAt),
         inArray(students.id, [0, ...ids(fd, "student")]),
-        notInArray(students.id, db.select({ id: assignmentStudents.studentId }).from(assignmentStudents).where(eq(assignmentStudents.assignmentId, a.id))),
+        notInArray(
+          students.id,
+          db
+            .select({ id: assignmentStudents.studentId })
+            .from(assignmentStudents)
+            .where(eq(assignmentStudents.assignmentId, a.id)),
+        ),
       ),
     );
-  if (picked.length) await db.insert(assignmentStudents).values(picked.map(s => ({ assignmentId: a.id, studentId: s.id })));
+  if (picked.length)
+    await db
+      .insert(assignmentStudents)
+      .values(picked.map((s) => ({ assignmentId: a.id, studentId: s.id })));
   revalidatePath(`/dashboard/assignments/${a.id}`);
 }
 
@@ -70,7 +120,10 @@ export async function closeAssignment(fd: FormData): Promise<ActionResult> {
   const me = await requireStaff();
   const a = await getAssignment(num(fd, "assignment"), me);
   if (!a?.canManage) return { error: "Закрити тест може лише автор тесту або адміністрація." };
-  await db.update(assignments).set({ closedAt: sql`now()` }).where(and(eq(assignments.id, a.id), isNull(assignments.closedAt)));
+  await db
+    .update(assignments)
+    .set({ closedAt: sql`now()` })
+    .where(and(eq(assignments.id, a.id), isNull(assignments.closedAt)));
   await finalizeDue(eq(attempts.assignmentId, a.id));
   redirect(`/dashboard/assignments/${a.id}/report`);
 }
@@ -88,7 +141,14 @@ export async function pollMonitor(assignmentId: number): Promise<MonitorView | {
 /** The attempt and its assignment, or null when it is gone or the caller may not watch it. */
 async function watchedAttempt(attemptId: number) {
   const me = await requireStaff();
-  const [t] = await db.select({ assignmentId: attempts.assignmentId, studentId: attempts.studentId, status: attempts.status }).from(attempts).where(eq(attempts.id, attemptId));
+  const [t] = await db
+    .select({
+      assignmentId: attempts.assignmentId,
+      studentId: attempts.studentId,
+      status: attempts.status,
+    })
+    .from(attempts)
+    .where(eq(attempts.id, attemptId));
   const a = t && (await getAssignment(t.assignmentId, me));
   return a ? { me, t, a } : null;
 }
@@ -107,7 +167,18 @@ export async function unlockAttempt(fd: FormData): Promise<ActionResult> {
   const [cause] = await db
     .select({ type: attemptEvents.type })
     .from(attemptEvents)
-    .where(and(eq(attemptEvents.attemptId, attemptId), inArray(attemptEvents.type, ["hidden", "pagehide", "reopen", "fullscreen_exit", "second_device"])))
+    .where(
+      and(
+        eq(attemptEvents.attemptId, attemptId),
+        inArray(attemptEvents.type, [
+          "hidden",
+          "pagehide",
+          "reopen",
+          "fullscreen_exit",
+          "second_device",
+        ]),
+      ),
+    )
     .orderBy(desc(attemptEvents.at))
     .limit(1);
   const [unlocked] = await db
@@ -118,38 +189,65 @@ export async function unlockAttempt(fd: FormData): Promise<ActionResult> {
   if (unlocked)
     await db.batch([
       db.insert(attemptEvents).values({ attemptId, type: "unlock" }),
-      ...(cause?.type === "second_device" ? [db.delete(sessions).where(eq(sessions.studentId, t.studentId))] : []),
+      ...(cause?.type === "second_device"
+        ? [db.delete(sessions).where(eq(sessions.studentId, t.studentId))]
+        : []),
     ]);
   revalidatePath(`/dashboard/assignments/${a.id}`);
   revalidatePath(`/dashboard/attempts/${attemptId}`);
 }
 
-export type AttemptActionState = { error?: string; ok?: boolean; value?: string; at?: number } | undefined;
+export type AttemptActionState =
+  | { error?: string; ok?: boolean; value?: string; at?: number }
+  | undefined;
 
 /** The teacher's note on a flagged attempt. The flag itself is never cleared and the score is never changed. */
-export async function saveCommentState(_: AttemptActionState, fd: FormData): Promise<AttemptActionState> {
+export async function saveCommentState(
+  _: AttemptActionState,
+  fd: FormData,
+): Promise<AttemptActionState> {
   const attemptId = num(fd, "attempt");
   if (!(await watchedAttempt(attemptId))) return { error: NOT_WATCHED, at: Date.now() };
-  const comment = String(fd.get("comment") ?? "").trim().slice(0, 500);
-  await db.update(attempts).set({ teacherComment: comment || null }).where(eq(attempts.id, attemptId));
+  const comment = String(fd.get("comment") ?? "")
+    .trim()
+    .slice(0, 500);
+  await db
+    .update(attempts)
+    .set({ teacherComment: comment || null })
+    .where(eq(attempts.id, attemptId));
   revalidatePath(`/dashboard/attempts/${attemptId}`);
   return { ok: true, value: comment, at: Date.now() };
 }
 
-export async function grantRetakeState(_: AttemptActionState, fd: FormData): Promise<AttemptActionState> {
+export async function grantRetakeState(
+  _: AttemptActionState,
+  fd: FormData,
+): Promise<AttemptActionState> {
   const attemptId = num(fd, "attempt");
   const w = await watchedAttempt(attemptId);
   if (!w) return { error: NOT_WATCHED, at: Date.now() };
   const { me, t, a } = w;
-  const reason = String(fd.get("reason") ?? "").trim().slice(0, 300);
+  const reason = String(fd.get("reason") ?? "")
+    .trim()
+    .slice(0, 300);
   if (!reason) return { error: "Вкажіть причину повторної спроби.", value: "", at: Date.now() };
-  if (t.status !== "finished") return { error: "Поточну спробу ще не завершено.", value: reason, at: Date.now() };
+  if (t.status !== "finished")
+    return { error: "Поточну спробу ще не завершено.", value: reason, at: Date.now() };
   const [[{ tries }], [{ grants }]] = await db.batch([
-    db.select({ tries: sql<number>`count(*)::int` }).from(attempts).where(and(eq(attempts.assignmentId, a.id), eq(attempts.studentId, t.studentId))),
-    db.select({ grants: sql<number>`count(*)::int` }).from(retakeGrants).where(and(eq(retakeGrants.assignmentId, a.id), eq(retakeGrants.studentId, t.studentId))),
+    db
+      .select({ tries: sql<number>`count(*)::int` })
+      .from(attempts)
+      .where(and(eq(attempts.assignmentId, a.id), eq(attempts.studentId, t.studentId))),
+    db
+      .select({ grants: sql<number>`count(*)::int` })
+      .from(retakeGrants)
+      .where(and(eq(retakeGrants.assignmentId, a.id), eq(retakeGrants.studentId, t.studentId))),
   ]);
-  if (grants >= tries) return { error: "Повторну спробу вже надано.", value: reason, at: Date.now() };
-  await db.insert(retakeGrants).values({ assignmentId: a.id, studentId: t.studentId, grantedBy: me.id, reason });
+  if (grants >= tries)
+    return { error: "Повторну спробу вже надано.", value: reason, at: Date.now() };
+  await db
+    .insert(retakeGrants)
+    .values({ assignmentId: a.id, studentId: t.studentId, grantedBy: me.id, reason });
   revalidatePath(`/dashboard/attempts/${attemptId}`);
   return { ok: true, value: "", at: Date.now() };
 }
@@ -163,7 +261,14 @@ export async function createTest() {
   if (!subject) redirect("/dashboard");
   const [t] = await db
     .insert(tests)
-    .values({ schoolId: me.schoolId, authorId: me.id, subjectId: subject.id, grade: 9, title: "", timeLimitMin: 20 })
+    .values({
+      schoolId: me.schoolId,
+      authorId: me.id,
+      subjectId: subject.id,
+      grade: 9,
+      title: "",
+      timeLimitMin: 20,
+    })
     .returning({ id: tests.id });
   redirect(`/dashboard/tests/${t.id}/edit`);
 }
@@ -171,14 +276,39 @@ export async function createTest() {
 /** «Зробити копію»: any school test becomes the caller's draft, questions included. It is how a locked test is changed. */
 export async function copyTest(fd: FormData) {
   const me = await requireStaff();
-  const [src] = await db.select().from(tests).where(and(eq(tests.id, num(fd, "test")), eq(tests.schoolId, me.schoolId)));
+  const [src] = await db
+    .select()
+    .from(tests)
+    .where(and(eq(tests.id, num(fd, "test")), eq(tests.schoolId, me.schoolId)));
   if (!src) redirect("/dashboard");
-  const qs = await db.select().from(questions).where(eq(questions.testId, src.id)).orderBy(asc(questions.position));
+  const qs = await db
+    .select()
+    .from(questions)
+    .where(eq(questions.testId, src.id))
+    .orderBy(asc(questions.position));
   const [t] = await db
     .insert(tests)
-    .values({ schoolId: me.schoolId, authorId: me.id, subjectId: src.subjectId, grade: src.grade, topic: src.topic, title: `${src.title} (копія)`, timeLimitMin: src.timeLimitMin })
+    .values({
+      schoolId: me.schoolId,
+      authorId: me.id,
+      subjectId: src.subjectId,
+      grade: src.grade,
+      topic: src.topic,
+      title: `${src.title} (копія)`,
+      timeLimitMin: src.timeLimitMin,
+    })
     .returning({ id: tests.id });
-  if (qs.length) await db.insert(questions).values(qs.map(q => ({ testId: t.id, position: q.position, type: q.type, prompt: q.prompt, points: q.points, data: q.data })));
+  if (qs.length)
+    await db.insert(questions).values(
+      qs.map((q) => ({
+        testId: t.id,
+        position: q.position,
+        type: q.type,
+        prompt: q.prompt,
+        points: q.points,
+        data: q.data,
+      })),
+    );
   redirect(`/dashboard/tests/${t.id}/edit`);
 }
 
@@ -191,18 +321,40 @@ export async function saveDraft(testId: number, input: unknown): Promise<{ ok: b
     db
       .select({ id: tests.id })
       .from(tests)
-      .where(and(eq(tests.id, testId), eq(tests.schoolId, me.schoolId), eq(tests.authorId, me.id), eq(tests.status, "draft"))),
-    db.select({ id: subjects.id }).from(subjects).where(and(eq(subjects.id, draft.subjectId), eq(subjects.schoolId, me.schoolId))),
+      .where(
+        and(
+          eq(tests.id, testId),
+          eq(tests.schoolId, me.schoolId),
+          eq(tests.authorId, me.id),
+          eq(tests.status, "draft"),
+        ),
+      ),
+    db
+      .select({ id: subjects.id })
+      .from(subjects)
+      .where(and(eq(subjects.id, draft.subjectId), eq(subjects.schoolId, me.schoolId))),
   ]);
   if (!test || !subject) return { ok: false };
   // ponytail: a save racing the first «Відкрити» could still swap questions before any answer exists; answers' FK stops it after.
   await db.batch([
     db
       .update(tests)
-      .set({ title: draft.title, topic: draft.topic, subjectId: draft.subjectId, grade: draft.grade, timeLimitMin: draft.timeLimitMin })
+      .set({
+        title: draft.title,
+        topic: draft.topic,
+        subjectId: draft.subjectId,
+        grade: draft.grade,
+        timeLimitMin: draft.timeLimitMin,
+      })
       .where(eq(tests.id, testId)),
     db.delete(questions).where(eq(questions.testId, testId)),
-    ...(draft.questions.length ? [db.insert(questions).values(draft.questions.map((q, position) => ({ testId, position, ...q })))] : []),
+    ...(draft.questions.length
+      ? [
+          db
+            .insert(questions)
+            .values(draft.questions.map((q, position) => ({ testId, position, ...q }))),
+        ]
+      : []),
   ]);
   return { ok: true };
 }
@@ -210,6 +362,15 @@ export async function saveDraft(testId: number, input: unknown): Promise<{ ok: b
 /** Deletes the caller's draft. A test that was ever opened is locked and stays. */
 export async function deleteDraft(fd: FormData) {
   const me = await requireStaff();
-  await db.delete(tests).where(and(eq(tests.id, num(fd, "test")), eq(tests.schoolId, me.schoolId), eq(tests.authorId, me.id), eq(tests.status, "draft")));
+  await db
+    .delete(tests)
+    .where(
+      and(
+        eq(tests.id, num(fd, "test")),
+        eq(tests.schoolId, me.schoolId),
+        eq(tests.authorId, me.id),
+        eq(tests.status, "draft"),
+      ),
+    );
   redirect("/dashboard");
 }

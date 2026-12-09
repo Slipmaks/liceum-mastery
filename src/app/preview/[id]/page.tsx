@@ -35,7 +35,7 @@ async function Preview({ params }: Pick<PageProps<"/preview/[id]">, "params">) {
   const qs = await db.select().from(questions).where(eq(questions.testId, id));
   if (qs.length === 0) return <p className="p-6 text-muted-foreground">У тесті ще немає питань.</p>;
   const shuffle = makeShuffle(qs);
-  const byId = new Map(qs.map(q => [q.id, q]));
+  const byId = new Map(qs.map((q) => [q.id, q]));
   return (
     <TestScreen
       preview
@@ -43,7 +43,7 @@ async function Preview({ params }: Pick<PageProps<"/preview/[id]">, "params">) {
       attemptId={0}
       subject={test.subject}
       title={test.title || "Новий тест"}
-      questions={shuffle.questions.map(qid => forStudent(byId.get(qid)!, shuffle.options[qid]))}
+      questions={shuffle.questions.map((qid) => forStudent(byId.get(qid)!, shuffle.options[qid]))}
       initialAnswers={{}}
       initial={{ status: "in_progress", remainingMs: test.minutes * 60_000 }}
     />

@@ -30,23 +30,23 @@ UI text is Ukrainian. Student screens are designed for phones first and teacher 
 
 "Admin" means Director or Deputy. They have the same rights over tests and results.
 
-| Action | Director | Deputy | Teacher | Homeroom (own class) | Student |
-|---|---|---|---|---|---|
-| Invite / edit / remove deputies | ✓ | — | — | — | — |
-| Invite / edit / remove teachers | ✓ | ✓ | — | — | — |
-| Create classes, set homeroom teacher | ✓ | ✓ | — | — | — |
-| Manage class roster (add, archive, move, reset PIN) | ✓ | ✓ | — | ✓ | — |
-| Manage subjects | ✓ | ✓ | — | — | — |
-| Create tests, copy any school test | ✓ | ✓ | ✓ | ✓ | — |
-| Read any school test (read-only) | ✓ | ✓ | ✓ | ✓ | — |
-| Open a test to a class | ✓ | ✓ | own tests | own tests | — |
-| Monitor, unlock an attempt | ✓ | ✓ | own tests | own class | — |
-| See results | all | all | own tests | own class | — |
-| Grant a retake | ✓ | ✓ | own tests | own class | — |
-| Add materials | ✓ | ✓ | ✓ | ✓ | — |
-| Edit / delete materials | ✓ | ✓ | own | own | — |
-| See materials | ✓ | ✓ | ✓ | ✓ | — (deferred) |
-| Take a test | — | — | — | — | opened to them |
+| Action                                              | Director | Deputy | Teacher   | Homeroom (own class) | Student        |
+| --------------------------------------------------- | -------- | ------ | --------- | -------------------- | -------------- |
+| Invite / edit / remove deputies                     | ✓        | —      | —         | —                    | —              |
+| Invite / edit / remove teachers                     | ✓        | ✓      | —         | —                    | —              |
+| Create classes, set homeroom teacher                | ✓        | ✓      | —         | —                    | —              |
+| Manage class roster (add, archive, move, reset PIN) | ✓        | ✓      | —         | ✓                    | —              |
+| Manage subjects                                     | ✓        | ✓      | —         | —                    | —              |
+| Create tests, copy any school test                  | ✓        | ✓      | ✓         | ✓                    | —              |
+| Read any school test (read-only)                    | ✓        | ✓      | ✓         | ✓                    | —              |
+| Open a test to a class                              | ✓        | ✓      | own tests | own tests            | —              |
+| Monitor, unlock an attempt                          | ✓        | ✓      | own tests | own class            | —              |
+| See results                                         | all      | all    | own tests | own class            | —              |
+| Grant a retake                                      | ✓        | ✓      | own tests | own class            | —              |
+| Add materials                                       | ✓        | ✓      | ✓         | ✓                    | —              |
+| Edit / delete materials                             | ✓        | ✓      | own       | own                  | —              |
+| See materials                                       | ✓        | ✓      | ✓         | ✓                    | — (deferred)   |
+| Take a test                                         | —        | —      | —         | —                    | opened to them |
 
 ### Teacher accounts
 
@@ -69,12 +69,12 @@ Directors and deputies enter a teacher's email and get an **invite link valid fo
 
 **Question types** follow NMT format. Each question has a teacher-set weight `points`, and partial credit is the default:
 
-| Type | Student does | Score |
-|---|---|---|
-| `one` | picks one option | `points` if correct, else 0 |
-| `many` | picks several options | `points × max(0, (hits − wrong picks) / correct count)` |
-| `match` | pairs each left item with a right item; there are extra right items, as in NMT (4 left, 5 right) | `points × correct pairs / left count` |
-| `order` | arranges items in order | `points × items in the correct position / item count` |
+| Type    | Student does                                                                                     | Score                                                   |
+| ------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| `one`   | picks one option                                                                                 | `points` if correct, else 0                             |
+| `many`  | picks several options                                                                            | `points × max(0, (hits − wrong picks) / correct count)` |
+| `match` | pairs each left item with a right item; there are extra right items, as in NMT (4 left, 5 right) | `points × correct pairs / left count`                   |
+| `order` | arranges items in order                                                                          | `points × items in the correct position / item count`   |
 
 - **Grade** on the 12-point scale: `max(1, round(12 × score / max))`. Per-test threshold tables are deferred.
 - A test has a subject, a grade level (паралель, e.g. 9), a topic, a title and a time limit. Questions **live inside their test**, and there is no shared question bank. To reuse questions, a teacher copies the test.
@@ -113,6 +113,7 @@ An assignment is a test opened to a class: `test + class + whole_class flag + st
 ### Anti-cheat
 
 Prevention:
+
 - per-student shuffle;
 - **one active session per student**: a login from another device while an attempt is in progress is refused and logged;
 - text selection, copy, cut, paste and the context menu are disabled; the attempts are still logged;
@@ -120,15 +121,15 @@ Prevention:
 
 Every client event is recorded in `attempt_events` with its time. Pagehide is sent through `navigator.sendBeacon`.
 
-| Event | Locks the attempt | Flags it |
-|---|---|---|
-| tab hidden / app minimised (`visibilitychange`) | ✓ | ✓ |
-| page closed (`pagehide`) | ✓ | ✓ |
-| attempt page reopened while in progress (covers a dead phone, where no pagehide arrived). The first open after the start or after an unlock is not a reopen. | ✓ | ✓ |
-| fullscreen exited | ✓ | ✓ |
-| login from a second device | ✓ | ✓ |
-| focus lost (`blur`), each time | — | ✓ |
-| copy / cut / paste / context menu attempt | — | ✓ |
+| Event                                                                                                                                                        | Locks the attempt | Flags it |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- | -------- |
+| tab hidden / app minimised (`visibilitychange`)                                                                                                              | ✓                 | ✓        |
+| page closed (`pagehide`)                                                                                                                                     | ✓                 | ✓        |
+| attempt page reopened while in progress (covers a dead phone, where no pagehide arrived). The first open after the start or after an unlock is not a reopen. | ✓                 | ✓        |
+| fullscreen exited                                                                                                                                            | ✓                 | ✓        |
+| login from a second device                                                                                                                                   | ✓                 | ✓        |
+| focus lost (`blur`), each time                                                                                                                               | —                 | ✓        |
+| copy / cut / paste / context menu attempt                                                                                                                    | —                 | ✓        |
 
 - **Locked** means the student sees «Зверніться до вчителя» and the server refuses their answers. The timer keeps running. A teacher who may monitor the attempt presses «Дозволити продовжити», and the unlock is logged as an event too. The locked screen polls every 5 s and returns to the test by itself.
 - **The student is told why.** The locked screen names the event that locked the attempt (left the tab or app, closed the page, reopened the test, left fullscreen, a login from another device), the same event the teacher sees in the monitor. Hiding it would only add anxiety; the list of tracked events is no secret.
@@ -142,6 +143,7 @@ Every client event is recorded in `attempt_events` with its time. Pagehide is se
 `in_progress` ⇄ `locked` → `finished`
 
 An attempt becomes `finished` when one of these happens:
+
 - the student submits;
 - the deadline passes;
 - the teacher closes the assignment.
@@ -196,6 +198,7 @@ materials      id, school_id, author_id, subject_id, grade, topic, type, title, 
 ```
 
 `questions.data` holds the correct answer, and only the server reads it:
+
 - `one` / `many`: `{ options: [{id, text}], correct: [id] }`
 - `match`: `{ left: [{id, text}], right: [{id, text}], pairs: { leftId: rightId } }` (right may be longer than left)
 - `order`: `{ items: [{id, text}] }`, stored in the correct order
@@ -209,16 +212,16 @@ A student may start an attempt while `attempts for (assignment, student)` < 1 + 
 
 ## Deferred, and why
 
-| Deferred | Reason / trigger to add |
-|---|---|
-| Import tests and rosters from Excel | Next iteration. Parse in the browser with `read-excel-file` (.xlsx only, since we set the format) and re-validate on the server with zod. Format: one row per question with columns `Type · Question · Option 1…8 · Correct · Points`. `match` options are written as `left = right` (an extra right item as `= Д`), and `order` options in the correct order. Ship a template that shows all 4 types. A separate Go/Rust parser service was rejected: parsing a 100-row file takes milliseconds in the browser. |
-| .xlsx export | Comes with import. CSV covers the demo. |
-| Email delivery of invites | Needs Resend and a verified sending domain. The invite link is copied by hand for now. |
-| OAuth / MFA | Not needed for the demo. Google login is a candidate if a school has Google Workspace for Education. |
-| School-year rollover (promote 9-А → 10-А) | After the demo. |
-| KaTeX formulas | When a math or physics teacher needs them. |
-| 12-point threshold tables per test | Linear grading is enough for the demo. |
-| Materials for students | Needs a decision on which materials each class sees. |
-| Materials as stored files, view only | The target form of the materials bank: files are uploaded and stored, and users can only view them in the browser, never download them. Needs object storage (candidate: Cloudflare R2, free tier, no egress fees). The browser never gets a direct file URL: files are served through the app, which checks the session and `school_id`, with no download button and `Content-Disposition: inline`. View-only is a deterrent, not a guarantee: a screenshot or a dev-tools save is always possible. Choosing to render documents as page images (no downloadable original) is part of that iteration's design. |
-| Subdomains | Only a cosmetic sign later. The data model does not change. |
-| Scheduled auto-open of tests | Teachers open tests by hand in the lesson. |
+| Deferred                                  | Reason / trigger to add                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Import tests and rosters from Excel       | Next iteration. Parse in the browser with `read-excel-file` (.xlsx only, since we set the format) and re-validate on the server with zod. Format: one row per question with columns `Type · Question · Option 1…8 · Correct · Points`. `match` options are written as `left = right` (an extra right item as `= Д`), and `order` options in the correct order. Ship a template that shows all 4 types. A separate Go/Rust parser service was rejected: parsing a 100-row file takes milliseconds in the browser.                                                                                                |
+| .xlsx export                              | Comes with import. CSV covers the demo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Email delivery of invites                 | Needs Resend and a verified sending domain. The invite link is copied by hand for now.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| OAuth / MFA                               | Not needed for the demo. Google login is a candidate if a school has Google Workspace for Education.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| School-year rollover (promote 9-А → 10-А) | After the demo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| KaTeX formulas                            | When a math or physics teacher needs them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 12-point threshold tables per test        | Linear grading is enough for the demo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Materials for students                    | Needs a decision on which materials each class sees.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Materials as stored files, view only      | The target form of the materials bank: files are uploaded and stored, and users can only view them in the browser, never download them. Needs object storage (candidate: Cloudflare R2, free tier, no egress fees). The browser never gets a direct file URL: files are served through the app, which checks the session and `school_id`, with no download button and `Content-Disposition: inline`. View-only is a deterrent, not a guarantee: a screenshot or a dev-tools save is always possible. Choosing to render documents as page images (no downloadable original) is part of that iteration's design. |
+| Subdomains                                | Only a cosmetic sign later. The data model does not change.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Scheduled auto-open of tests              | Teachers open tests by hand in the lesson.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |

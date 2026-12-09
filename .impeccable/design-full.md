@@ -38,7 +38,7 @@ typography:
     fontSize: "1rem"
     fontWeight: 600
     lineHeight: 1.5
-    fontFeature: "\"tnum\""
+    fontFeature: '"tnum"'
   body:
     fontFamily: "Inter, sans-serif"
     fontSize: "1rem"
@@ -59,7 +59,7 @@ typography:
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1
-    fontFeature: "\"tnum\""
+    fontFeature: '"tnum"'
 rounded:
   cell: "2px"
   mark: "4px"
@@ -182,6 +182,7 @@ The world has two densities. The student surface is phone-first and roomy: large
 UI text is Ukrainian throughout. Numbers (timer, counts, cell numbers, times) always use tabular numerals.
 
 **Key Characteristics:**
+
 - Cool paper-white ground, graphite text, never cream.
 - One ballpoint-ink blue accent, for "your mark" and the primary action only.
 - Status colours with single, fixed meanings.
@@ -195,11 +196,13 @@ UI text is Ukrainian throughout. Numbers (timer, counts, cell numbers, times) al
 A near-neutral cool-blue paper and graphite palette carrying one ink accent and three status hues. Canonical values are OKLCH in `src/app/globals.css`; dark-mode equivalents live in the same file under `:root[data-theme="dark"]` and in the sidecar.
 
 ### Primary
+
 - **Ballpoint Ink** (`ballpoint-ink`): answered sheet cells, inked answer marks, the matching-grid cross, the selected-option border, the caret, and the one primary action per view («Далі», «Дозволити продовжити»).
 - **Ink Wash** (`ink-wash`): the tinted ground behind a selected option row or a marked matching cell.
 - **Focus Ink** (`focus-ink`): focus rings, at 50% opacity, 3px.
 
 ### Neutral
+
 - **Paper** (`paper`): the page ground.
 - **Paper White** (`paper-white`): cards, option rows, the class table.
 - **Sheet Cell** (`sheet-cell`): the faint printed fill of every empty answer cell.
@@ -208,11 +211,13 @@ A near-neutral cool-blue paper and graphite palette carrying one ink accent and 
 - **Hairline** (`hairline`) and **Cell Rule** (`cell-rule`): dividers and table rules; the slightly darker rule outlines empty cells and inputs.
 
 ### Status
+
 - **Lock Red** (`lock-red`, `lock-red-soft`): a locked attempt that needs the teacher (solid badge, tinted row, locked screen), and the timer's final minute. Nothing else.
 - **Caution Amber** (`caution-amber-text`, `caution-amber-soft`): the «Можливе списування» flag icon and the timer's last five minutes. Nothing else.
 - **Submitted Green** (`submitted-green`, `submitted-green-soft`): a submitted attempt («Здав»). Nothing else.
 
 ### Named Rules
+
 **The Ink Means You Rule.** Ballpoint blue marks what the student has written or the action that moves them forward. It never decorates, never labels a category, never fills a status.
 
 **The Status Means One Thing Rule.** Red is locked or under one minute; amber is suspected cheating or under five minutes; green is submitted. A new state gets graphite, not a fourth hue, and no status colour is reused for emphasis.
@@ -226,6 +231,7 @@ A near-neutral cool-blue paper and graphite palette carrying one ink accent and 
 **Character:** One neutral sans, set the way a printed exam form is: plain, legible, numbers aligned in columns.
 
 ### Hierarchy
+
 - **Headline** (600, 24px, 1.333): screen titles: the monitor's test and class, the locked and finished screens.
 - **Prompt** (500, 18px, 1.625): the question prompt on the student screen. Never smaller.
 - **Title** (600, 16px, tabular): «Питання 5 з 12» and the timer.
@@ -235,6 +241,7 @@ A near-neutral cool-blue paper and graphite palette carrying one ink accent and 
 - **Cell Numeral** (600, 12px, tabular, line-height 1): numbers inside header-strip cells.
 
 ### Named Rules
+
 **The Tabular Rule.** Every number a user compares or watches change (timer, «4/12», row numbers, times, filter counts) uses `tabular-nums`.
 
 ## Layout
@@ -256,36 +263,46 @@ Square-ish and printed. Small radii scale with role: answer-strip cells 2px, let
 ## Components
 
 ### Answer-sheet cell (signature)
+
 The one form behind three uses. An empty cell is `sheet-cell` fill with a `cell-rule` outline; an answered cell is filled solid ink with paper text; the current question gets a 2px ink outline offset outside the cell.
+
 - **Header strip** (student): 12 numbered cells, flexible width, 28px tall, 4px gaps, under the question number; empty-cell numbers in graphite at 75% (`text-foreground/75`).
 - **Sheet panel** (student): a 6-column grid of 48px numbered buttons, opened by «Бланк»; shows «Без відповіді: n» and «Завершити тест».
 - **Matching grid** (student): rows 1-4 × columns А-Д of 48px square cells; the mark is an ink cross (Lucide `X`, 28px, stroke 2.75) on `ink-wash`.
 - **Class strip** (teacher): the same cells at 10×14px, unnumbered, 2px gaps, followed by a tabular «n/12» in the same «Бланк» column (no separate answers column).
 
 ### Option rows
+
 Full-width rows, at least 56px, 8px radius, paper-white with a hairline border. A 32px letter mark (А-Е, 4px radius) sits at left and fills with ink when chosen; the row border turns ink and the ground turns `ink-wash`. Ordering questions use the same row with a numbered mark and two 44px ghost arrow buttons.
 
 ### Timer
+
 Rounded chip with a clock icon and `mm:ss` in tabular semibold. Muted paper at rest, `caution-amber` under 5 minutes, `lock-red` under 1 minute. It keeps running on the locked screen.
 
 ### Buttons
+
 shadcn radix-vega, about 6px radius. Primary is solid ink; outline is paper with a hairline; secondary is muted paper; ghost for row tools. Student buttons are 48px tall with 16px text. Focus is a 3px ring of `focus-ink` at 50%.
 
 ### Status badges
+
 5px-radius labels in the table: «Заблоковано» solid red with white text, «Здав» green-soft, «Пише» graphite outline, «Не почав» plain muted text.
 
 ### Cheating flag
+
 Not a badge. A 16px amber warning-triangle icon (`caution-amber-text`, `role="img"`, aria-label and title «Можливе списування») sits before the last event text on one line in the «Події» cell, so flagged rows keep the same height as the rest. A legend line under the table explains the icon.
 
 ### Class table
+
 shadcn table inside an 8px card: muted header band, hairline row rules, right-aligned tabular numbers. Rows keep the class-list order and never move while the teacher reads them. Locked rows tint `lock-red-soft`; the locked students also sit in a sticky strip above the table, each with «Дозволити продовжити», and the strip is one row tall («Заблокованих немає») when empty, so the first lock does not push the table. Every row keeps one height.
 
 ### Navigation
+
 Teacher sidebar: Lucide icon plus label, 14px; the current section gets a `sidebar-accent` (muted grey) fill and medium weight, not ink.
 
 ## Do's and Don'ts
 
 ### Do:
+
 - **Do** fill a cell with solid ink to mean "answered", and use the same cell on every surface that shows progress.
 - **Do** keep student targets at 48px or more and the prompt at 18px.
 - **Do** use `tabular-nums` for every timer, count and number column.
@@ -295,6 +312,7 @@ Teacher sidebar: Lucide icon plus label, 14px; the current section gets a `sideb
 - **Do** define every colour as a token in `globals.css` with a dark-mode value under `:root[data-theme="dark"]`.
 
 ### Don't:
+
 - **Don't** use ballpoint blue for anything but the student's mark, the current-cell outline, focus, or the primary action.
 - **Don't** use red, amber or green outside their single meanings, or add a fourth status hue.
 - **Don't** animate anything on the test screen: no progress bars, transitions, confetti or entrance motion.

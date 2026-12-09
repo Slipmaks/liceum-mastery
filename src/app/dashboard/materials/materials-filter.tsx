@@ -51,7 +51,7 @@ export function MaterialsFilter({
 
   return (
     <form
-      onSubmit={e => {
+      onSubmit={(e) => {
         e.preventDefault();
         navigate({});
       }}
@@ -59,13 +59,50 @@ export function MaterialsFilter({
     >
       <label className="grid gap-1.5 text-sm">
         Пошук за назвою
-        <Input key={values.q} ref={qRef} name="q" type="search" defaultValue={values.q} className="w-56" />
+        <Input
+          key={values.q}
+          ref={qRef}
+          name="q"
+          type="search"
+          defaultValue={values.q}
+          className="w-56"
+        />
       </label>
-      <FilterSelect label="Тип" name="type" value={values.type} options={types} onChange={v => navigate({ type: v })} />
-      <FilterSelect label="Предмет" name="subject" value={values.subject} options={subjects} onChange={v => navigate({ subject: v })} />
-      <FilterSelect label="Клас" name="grade" value={values.grade} options={grades} onChange={v => navigate({ grade: v })} />
-      <FilterSelect label="Тема" name="topic" value={values.topic} options={topics} onChange={v => navigate({ topic: v })} />
-      <FilterSelect label="Автор" name="author" value={values.author} options={authors} onChange={v => navigate({ author: v })} />
+      <FilterSelect
+        label="Тип"
+        name="type"
+        value={values.type}
+        options={types}
+        onChange={(v) => navigate({ type: v })}
+      />
+      <FilterSelect
+        label="Предмет"
+        name="subject"
+        value={values.subject}
+        options={subjects}
+        onChange={(v) => navigate({ subject: v })}
+      />
+      <FilterSelect
+        label="Клас"
+        name="grade"
+        value={values.grade}
+        options={grades}
+        onChange={(v) => navigate({ grade: v })}
+      />
+      <FilterSelect
+        label="Тема"
+        name="topic"
+        value={values.topic}
+        options={topics}
+        onChange={(v) => navigate({ topic: v })}
+      />
+      <FilterSelect
+        label="Автор"
+        name="author"
+        value={values.author}
+        options={authors}
+        onChange={(v) => navigate({ author: v })}
+      />
       <Button type="submit" variant="outline">
         Показати
       </Button>
@@ -94,7 +131,7 @@ function FilterSelect({
   return (
     <label className="grid gap-1.5 text-sm">
       {label}
-      <Select name={name} value={value} onChange={e => onChange(e.target.value)}>
+      <Select name={name} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Усі</option>
         {options.map(([v, text]) => (
           <option key={v} value={String(v)}>

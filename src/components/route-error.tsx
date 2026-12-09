@@ -26,7 +26,11 @@ export function RouteError({ error, retry, title, children, back, className }: P
       <h1 className="text-2xl font-semibold text-balance">{title}</h1>
       <div className="grid gap-2 text-pretty text-muted-foreground">{children}</div>
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button className="h-12 px-6 text-base" disabled={pending} onClick={() => start(() => retry())}>
+        <Button
+          className="h-12 px-6 text-base"
+          disabled={pending}
+          onClick={() => start(() => retry())}
+        >
           {pending ? "Пробую ще раз…" : "Спробувати ще раз"}
         </Button>
         {back && (
@@ -35,7 +39,9 @@ export function RouteError({ error, retry, title, children, back, className }: P
           </Button>
         )}
       </div>
-      {digest && <p className="text-xs text-muted-foreground tabular-nums">Код помилки: {digest}</p>}
+      {digest && (
+        <p className="text-xs text-muted-foreground tabular-nums">Код помилки: {digest}</p>
+      )}
     </div>
   );
 }

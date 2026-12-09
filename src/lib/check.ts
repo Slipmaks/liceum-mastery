@@ -7,9 +7,22 @@ import { normalizeClassCode, pluralUk, questionsLabel, studentsLabel } from "./f
 
 const opts = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `o${i + 1}`, text: "" }));
 const one = { type: "one" as const, points: 1, data: { options: opts(4), correct: ["o2"] } };
-const many = { type: "many" as const, points: 3, data: { options: opts(6), correct: ["o1", "o2", "o3"] } };
-const items = (p: string, n: number) => Array.from({ length: n }, (_, i) => ({ id: `${p}${i + 1}`, text: "" }));
-const match = { type: "match" as const, points: 4, data: { left: items("l", 4), right: items("r", 5), pairs: { l1: "r1", l2: "r2", l3: "r3", l4: "r4" } } };
+const many = {
+  type: "many" as const,
+  points: 3,
+  data: { options: opts(6), correct: ["o1", "o2", "o3"] },
+};
+const items = (p: string, n: number) =>
+  Array.from({ length: n }, (_, i) => ({ id: `${p}${i + 1}`, text: "" }));
+const match = {
+  type: "match" as const,
+  points: 4,
+  data: {
+    left: items("l", 4),
+    right: items("r", 5),
+    pairs: { l1: "r1", l2: "r2", l3: "r3", l4: "r4" },
+  },
+};
 const order = { type: "order" as const, points: 3, data: { items: items("i", 3) } };
 
 assert.equal(scoreAnswer(one, ["o2"]), 1);
@@ -19,7 +32,11 @@ assert.equal(scoreAnswer(many, ["o1", "o2", "o3"]), 3);
 assert.equal(scoreAnswer(many, ["o1", "o2"]), 2);
 assert.equal(scoreAnswer(many, ["o1", "o2", "o4"]), 1, "one wrong pick cancels one hit");
 assert.equal(scoreAnswer(many, ["o4", "o5", "o6"]), 0, "never below zero");
-assert.equal(scoreAnswer(many, ["o1", "o2", "o3", "o4", "o5", "o6"]), 0, "picking everything scores 0");
+assert.equal(
+  scoreAnswer(many, ["o1", "o2", "o3", "o4", "o5", "o6"]),
+  0,
+  "picking everything scores 0",
+);
 assert.equal(scoreAnswer(match, { l1: "r1", l2: "r2", l3: "r3", l4: "r4" }), 4);
 assert.equal(scoreAnswer(match, { l1: "r1", l2: "r5" }), 1);
 assert.equal(scoreAnswer(order, ["i1", "i2", "i3"]), 3);
@@ -47,9 +64,22 @@ assert.ok(!isValidResponse(order, ["i1", "i1", "i2"]));
 const full = { id: 7, prompt: "?", ...match };
 const shuffle = makeShuffle([full], () => 0.5);
 const view = forStudent(full, ["r5", "r4", "r3", "r2", "r1"]);
-assert.ok(!JSON.stringify(view).includes("pairs") && !JSON.stringify(forStudent({ id: 1, prompt: "?", ...one })).includes("correct"));
-assert.deepEqual(view.kind === "match" && view.right.map(r => r.id), ["r5", "r4", "r3", "r2", "r1"]);
-assert.deepEqual(view.kind === "match" && view.left.map(r => r.id), ["l1", "l2", "l3", "l4"], "rows keep their numbers");
+assert.ok(
+  !JSON.stringify(view).includes("pairs") &&
+    !JSON.stringify(forStudent({ id: 1, prompt: "?", ...one })).includes("correct"),
+);
+assert.deepEqual(view.kind === "match" && view.right.map((r) => r.id), [
+  "r5",
+  "r4",
+  "r3",
+  "r2",
+  "r1",
+]);
+assert.deepEqual(
+  view.kind === "match" && view.left.map((r) => r.id),
+  ["l1", "l2", "l3", "l4"],
+  "rows keep their numbers",
+);
 assert.equal(shuffle.options[7].length, 5);
 
 const h = await hashSecret("1234");
@@ -59,18 +89,80 @@ assert.ok(!(await verifySecret("1234", "garbage")));
 
 // Builder drafts: structure is strict, content may be half-written until the test is opened.
 const meta = { title: "Т", topic: "", subjectId: 1, grade: 9, timeLimitMin: 20 };
-const blank = parseDraft({ ...meta, questions: (["one", "many", "match", "order"] as const).map(blankQuestion) });
+const blank = parseDraft({
+  ...meta,
+  questions: (["one", "many", "match", "order"] as const).map(blankQuestion),
+});
 assert.ok(blank, "blank questions save");
 assert.ok(problems(blank).length >= 4, "but are not ready");
 assert.equal(parseDraft({ ...meta, grade: 12, questions: [] }), null);
-assert.equal(parseDraft({ ...meta, questions: [{ ...blankQuestion("one"), type: "essay" }] }), null);
-assert.equal(parseDraft({ ...meta, questions: [{ type: "one", prompt: "", points: 1, data: { options: [{ id: "__proto__", text: "" }], correct: [] } }] }), null);
-const dropped = parseDraft({ ...meta, questions: [{ type: "match", prompt: "", points: 4, data: { left: [{ id: "l1", text: "" }], right: [{ id: "r1", text: "" }], pairs: { l1: "r9", l7: "r1" } } }] });
-assert.deepEqual(dropped?.questions[0].data, { left: [{ id: "l1", text: "" }], right: [{ id: "r1", text: "" }], pairs: {} }, "stale pairs are dropped");
-const ready = { ...meta, questions: [{ type: "one" as const, prompt: "?", points: 1, data: { options: [{ id: "o1", text: "так" }, { id: "o2", text: "ні" }], correct: ["o1"] } }] };
+assert.equal(
+  parseDraft({ ...meta, questions: [{ ...blankQuestion("one"), type: "essay" }] }),
+  null,
+);
+assert.equal(
+  parseDraft({
+    ...meta,
+    questions: [
+      {
+        type: "one",
+        prompt: "",
+        points: 1,
+        data: { options: [{ id: "__proto__", text: "" }], correct: [] },
+      },
+    ],
+  }),
+  null,
+);
+const dropped = parseDraft({
+  ...meta,
+  questions: [
+    {
+      type: "match",
+      prompt: "",
+      points: 4,
+      data: {
+        left: [{ id: "l1", text: "" }],
+        right: [{ id: "r1", text: "" }],
+        pairs: { l1: "r9", l7: "r1" },
+      },
+    },
+  ],
+});
+assert.deepEqual(
+  dropped?.questions[0].data,
+  { left: [{ id: "l1", text: "" }], right: [{ id: "r1", text: "" }], pairs: {} },
+  "stale pairs are dropped",
+);
+const ready = {
+  ...meta,
+  questions: [
+    {
+      type: "one" as const,
+      prompt: "?",
+      points: 1,
+      data: {
+        options: [
+          { id: "o1", text: "так" },
+          { id: "o2", text: "ні" },
+        ],
+        correct: ["o1"],
+      },
+    },
+  ],
+};
 assert.deepEqual(problems(ready), []);
 assert.deepEqual(problems({ ...ready, title: " " }), ["Немає назви тесту."]);
-assert.equal(nextId([{ id: "o1", text: "" }, { id: "o4", text: "" }], "o"), "o5");
+assert.equal(
+  nextId(
+    [
+      { id: "o1", text: "" },
+      { id: "o4", text: "" },
+    ],
+    "o",
+  ),
+  "o5",
+);
 
 assert.equal(pluralUk(1, "учень", "учні", "учнів"), "учень");
 assert.equal(pluralUk(2, "учень", "учні", "учнів"), "учні");

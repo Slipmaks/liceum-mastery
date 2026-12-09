@@ -20,7 +20,7 @@ export function ActionForm({ action, onDone, className, children, ...props }: Pr
     <form
       {...props}
       className={cn("grid justify-items-start gap-1.5", className)}
-      action={async fd => {
+      action={async (fd) => {
         setError(null);
         try {
           const r = await action(fd);

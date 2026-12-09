@@ -23,7 +23,7 @@ export function InviteForm({ ranks }: { ranks: ("deputy" | "teacher")[] }) {
         <div className="grid gap-1.5">
           <Label htmlFor="invite-rank">Права</Label>
           <Select id="invite-rank" name="rank" defaultValue="teacher">
-            {ranks.map(r => (
+            {ranks.map((r) => (
               <option key={r} value={r}>
                 {RANK_LABEL[r]}
               </option>
@@ -45,11 +45,22 @@ function LinkBox({ link, email }: { link: string; email: string }) {
   return (
     <div className="grid gap-2 rounded-lg border bg-card p-3 text-sm">
       <p>
-        Посилання для <span className="font-medium">{email}</span> діє 7 днів. Надішліть його у Viber або Telegram: воно показується лише зараз.
+        Посилання для <span className="font-medium">{email}</span> діє 7 днів. Надішліть його у
+        Viber або Telegram: воно показується лише зараз.
       </p>
       <div className="flex gap-2">
-        <Input readOnly value={link} onFocus={e => e.target.select()} className="font-mono text-xs" aria-label="Посилання-запрошення" />
-        <Button type="button" variant="outline" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true))}>
+        <Input
+          readOnly
+          value={link}
+          onFocus={(e) => e.target.select()}
+          className="font-mono text-xs"
+          aria-label="Посилання-запрошення"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true))}
+        >
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
           {copied ? "Скопійовано" : "Копіювати"}
         </Button>

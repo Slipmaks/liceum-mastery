@@ -5,7 +5,17 @@ import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 /** Compact one-click copy button in the Exam Paper style. */
-export function CopyButton({ text, label = "Копіювати", copiedLabel = "Скопійовано", ariaLabel }: { text: string; label?: string; copiedLabel?: string; ariaLabel?: string }) {
+export function CopyButton({
+  text,
+  label = "Копіювати",
+  copiedLabel = "Скопійовано",
+  ariaLabel,
+}: {
+  text: string;
+  label?: string;
+  copiedLabel?: string;
+  ariaLabel?: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {

@@ -1,7 +1,13 @@
 // Times are shown in Kyiv time whatever the server's zone is (Vercel runs in UTC).
 const zone = { timeZone: "Europe/Kyiv" } as const;
 const timeFmt = new Intl.DateTimeFormat("uk", { ...zone, hour: "2-digit", minute: "2-digit" });
-const dateFmt = new Intl.DateTimeFormat("uk", { ...zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const dateFmt = new Intl.DateTimeFormat("uk", {
+  ...zone,
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 export const hhmm = (d: Date) => timeFmt.format(d);
 export const dayTime = (d: Date) => dateFmt.format(d);
@@ -43,5 +49,5 @@ export function normalizeClassCode(raw: string): string {
   return raw
     .trim()
     .toUpperCase()
-    .replace(/[АВСЕНІКМОРТХ]/g, ch => CYRILLIC_LOOKALIKES[ch] ?? ch);
+    .replace(/[АВСЕНІКМОРТХ]/g, (ch) => CYRILLIC_LOOKALIKES[ch] ?? ch);
 }

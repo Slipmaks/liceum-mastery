@@ -27,13 +27,21 @@ async function Invite({ params }: Pick<PageProps<"/invite/[token]">, "params">) 
     .select({ email: invites.email, rank: invites.rank, school: schools.name })
     .from(invites)
     .innerJoin(schools, eq(schools.id, invites.schoolId))
-    .where(and(eq(invites.tokenHash, createHash("sha256").update(token).digest("hex")), isNull(invites.usedAt), gt(invites.expiresAt, sql`now()`)));
+    .where(
+      and(
+        eq(invites.tokenHash, createHash("sha256").update(token).digest("hex")),
+        isNull(invites.usedAt),
+        gt(invites.expiresAt, sql`now()`),
+      ),
+    );
 
   if (!invite)
     return (
       <>
         <h1 className="text-2xl font-semibold">Посилання не діє</h1>
-        <p className="text-muted-foreground">Його вже використали або минуло 7 днів. Попросіть директора чи заступника надіслати нове.</p>
+        <p className="text-muted-foreground">
+          Його вже використали або минуло 7 днів. Попросіть директора чи заступника надіслати нове.
+        </p>
         <Link href="/login" className="text-sm underline-offset-4 hover:underline">
           Вхід для вчителя
         </Link>
@@ -48,7 +56,8 @@ async function Invite({ params }: Pick<PageProps<"/invite/[token]">, "params">) 
         </p>
         <h1 className="text-2xl font-semibold">Ласкаво просимо</h1>
         <p className="text-muted-foreground">
-          Ви входитимете з email <span className="font-medium text-foreground">{invite.email}</span>. Вкажіть ім’я та придумайте пароль.
+          Ви входитимете з email <span className="font-medium text-foreground">{invite.email}</span>
+          . Вкажіть ім’я та придумайте пароль.
         </p>
       </header>
       <AcceptForm token={token} />

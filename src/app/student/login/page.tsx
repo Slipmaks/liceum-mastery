@@ -38,17 +38,27 @@ async function Step({ searchParams }: Pick<PageProps<"/student/login">, "searchP
     .from(classes)
     .innerJoin(schools, eq(schools.id, classes.schoolId))
     .where(eq(classes.code, code));
-  if (!cls) return <CodeForm code={code} error="Клас з таким кодом не знайдено. Перевірте код у класного керівника." />;
+  if (!cls)
+    return (
+      <CodeForm
+        code={code}
+        error="Клас з таким кодом не знайдено. Перевірте код у класного керівника."
+      />
+    );
 
   const roster = (
     await db
-      .select({ id: students.id, name: students.name, hasPin: sql<boolean>`${students.pinHash} is not null` })
+      .select({
+        id: students.id,
+        name: students.name,
+        hasPin: sql<boolean>`${students.pinHash} is not null`,
+      })
       .from(students)
       .where(and(eq(students.classId, cls.id), isNull(students.archivedAt)))
       .orderBy(asc(students.name))
   ).sort((a, b) => collator.compare(a.name, b.name));
 
-  const student = roster.find(s => s.id === Number(sp.s));
+  const student = roster.find((s) => s.id === Number(sp.s));
   const heading = (
     <p className="text-sm text-muted-foreground">
       {cls.school} · {cls.name}
@@ -63,7 +73,7 @@ async function Step({ searchParams }: Pick<PageProps<"/student/login">, "searchP
           <h1 className="text-2xl font-semibold">Оберіть своє ім’я</h1>
           <BackLink href="/student/login">Інший код класу</BackLink>
         </header>
-        <RosterPicker code={code} roster={roster.map(s => ({ id: s.id, name: s.name }))} />
+        <RosterPicker code={code} roster={roster.map((s) => ({ id: s.id, name: s.name }))} />
       </>
     );
 
@@ -72,7 +82,11 @@ async function Step({ searchParams }: Pick<PageProps<"/student/login">, "searchP
       <header className="grid gap-1">
         {heading}
         <h1 className="text-2xl font-semibold">{student.name}</h1>
-        {!student.hasPin && <p className="text-muted-foreground">Це ваш перший вхід. Придумайте PIN з 4 цифр і запам’ятайте його.</p>}
+        {!student.hasPin && (
+          <p className="text-muted-foreground">
+            Це ваш перший вхід. Придумайте PIN з 4 цифр і запам’ятайте його.
+          </p>
+        )}
       </header>
       <PinForm code={code} studentId={student.id} firstTime={!student.hasPin} />
       <BackLink href={`/student/login?code=${encodeURIComponent(code)}`}>Це не я</BackLink>
@@ -101,7 +115,7 @@ function CodeForm({ code, error }: { code?: string; error?: string }) {
             placeholder="Напр. L1-9A"
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "code-hint code-error" : "code-hint"}
-            className="h-12 font-mono text-lg tracking-widest uppercase tabular-nums placeholder:font-sans placeholder:text-base placeholder:normal-case placeholder:tracking-normal"
+            className="h-12 font-mono text-lg tracking-widest uppercase tabular-nums placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:normal-case"
           />
           <p id="code-hint" className="text-sm text-pretty text-muted-foreground">
             Код класу запитайте в учителя або класного керівника.
@@ -119,7 +133,10 @@ function CodeForm({ code, error }: { code?: string; error?: string }) {
 
 function BackLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="inline-flex min-h-12 w-fit items-center text-base text-muted-foreground underline-offset-4 hover:underline">
+    <Link
+      href={href}
+      className="inline-flex min-h-12 w-fit items-center text-base text-muted-foreground underline-offset-4 hover:underline"
+    >
       {children}
     </Link>
   );

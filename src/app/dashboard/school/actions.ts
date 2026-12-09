@@ -28,8 +28,9 @@ export async function inviteStaff(_: InviteState, fd: FormData): Promise<InviteS
   const me = await requireAdmin();
   const email = str(fd, "email").toLowerCase();
   const rank = str(fd, "rank");
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) return { error: "Вкажіть правильний email." };
-  const allowed = assignableRanks(me).find(r => r === rank);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200)
+    return { error: "Вкажіть правильний email." };
+  const allowed = assignableRanks(me).find((r) => r === rank);
   if (!allowed) return { error: "Оберіть права." };
   const [taken] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
   if (taken) return { error: "Користувач з таким email уже є." };
@@ -37,7 +38,11 @@ export async function inviteStaff(_: InviteState, fd: FormData): Promise<InviteS
   const token = randomBytes(32).toString("base64url");
   await db.batch([
     // A new link for the same email replaces the old one.
-    db.delete(invites).where(and(eq(invites.schoolId, me.schoolId), eq(invites.email, email), isNull(invites.usedAt))),
+    db
+      .delete(invites)
+      .where(
+        and(eq(invites.schoolId, me.schoolId), eq(invites.email, email), isNull(invites.usedAt)),
+      ),
     db.insert(invites).values({
       tokenHash: createHash("sha256").update(token).digest("hex"),
       schoolId: me.schoolId,
@@ -53,7 +58,15 @@ export async function inviteStaff(_: InviteState, fd: FormData): Promise<InviteS
 
 export async function revokeInvite(fd: FormData) {
   const me = await requireAdmin();
-  await db.delete(invites).where(and(eq(invites.tokenHash, str(fd, "invite")), eq(invites.schoolId, me.schoolId), isNull(invites.usedAt)));
+  await db
+    .delete(invites)
+    .where(
+      and(
+        eq(invites.tokenHash, str(fd, "invite")),
+        eq(invites.schoolId, me.schoolId),
+        isNull(invites.usedAt),
+      ),
+    );
   done();
 }
 
@@ -63,19 +76,38 @@ async function lowerUser(fd: FormData) {
   const [u] = await db
     .select({ id: users.id, rank: users.rank })
     .from(users)
-    .where(and(eq(users.id, Number(fd.get("user")) || 0), eq(users.schoolId, me.schoolId), isNull(users.archivedAt)));
+    .where(
+      and(
+        eq(users.id, Number(fd.get("user")) || 0),
+        eq(users.schoolId, me.schoolId),
+        isNull(users.archivedAt),
+      ),
+    );
   if (!u || !outranks(me, u.rank)) redirect("/dashboard/school");
   return { me, u };
 }
 
-export type StaffFormState = { error?: string; ok?: boolean; values?: { name: string; title: string; rank: string }; at: number } | undefined;
-export type SubjectFormState = { error?: string; ok?: boolean; value?: string; at: number } | undefined;
+export type StaffFormState =
+  | {
+      error?: string;
+      ok?: boolean;
+      values?: { name: string; title: string; rank: string };
+      at: number;
+    }
+  | undefined;
+export type SubjectFormState =
+  | { error?: string; ok?: boolean; value?: string; at: number }
+  | undefined;
 
 export async function updateStaff(fd: FormData) {
   const { me, u } = await lowerUser(fd);
   const name = str(fd, "name").slice(0, 200);
-  const rank = assignableRanks(me).find(r => r === str(fd, "rank")) ?? u.rank;
-  if (name) await db.update(users).set({ name, rank, title: str(fd, "title").slice(0, 200) || null }).where(eq(users.id, u.id));
+  const rank = assignableRanks(me).find((r) => r === str(fd, "rank")) ?? u.rank;
+  if (name)
+    await db
+      .update(users)
+      .set({ name, rank, title: str(fd, "title").slice(0, 200) || null })
+      .where(eq(users.id, u.id));
   done();
 }
 
@@ -83,9 +115,12 @@ export async function updateStaffState(_: StaffFormState, fd: FormData): Promise
   const { me, u } = await lowerUser(fd);
   const name = str(fd, "name").slice(0, 200);
   const title = str(fd, "title").slice(0, 200);
-  const rank = assignableRanks(me).find(r => r === str(fd, "rank")) ?? u.rank;
+  const rank = assignableRanks(me).find((r) => r === str(fd, "rank")) ?? u.rank;
   if (!name) return { error: "Вкажіть ім’я.", values: { name: "", title, rank }, at: Date.now() };
-  await db.update(users).set({ name, rank, title: title || null }).where(eq(users.id, u.id));
+  await db
+    .update(users)
+    .set({ name, rank, title: title || null })
+    .where(eq(users.id, u.id));
   done();
   return { ok: true, values: { name, title, rank }, at: Date.now() };
 }
@@ -94,7 +129,10 @@ export async function updateStaffState(_: StaffFormState, fd: FormData): Promise
 export async function archiveStaff(fd: FormData) {
   const { u } = await lowerUser(fd);
   await db.batch([
-    db.update(users).set({ archivedAt: sql`now()` }).where(eq(users.id, u.id)),
+    db
+      .update(users)
+      .set({ archivedAt: sql`now()` })
+      .where(eq(users.id, u.id)),
     db.delete(sessions).where(eq(sessions.userId, u.id)),
     db.update(classes).set({ homeroomTeacherId: null }).where(eq(classes.homeroomTeacherId, u.id)),
   ]);
@@ -106,7 +144,13 @@ export async function restoreStaff(fd: FormData) {
   const [u] = await db
     .select({ id: users.id, rank: users.rank })
     .from(users)
-    .where(and(eq(users.id, Number(fd.get("user")) || 0), eq(users.schoolId, me.schoolId), isNotNull(users.archivedAt)));
+    .where(
+      and(
+        eq(users.id, Number(fd.get("user")) || 0),
+        eq(users.schoolId, me.schoolId),
+        isNotNull(users.archivedAt),
+      ),
+    );
   if (!u || !outranks(me, u.rank)) redirect("/dashboard/school");
   await db.update(users).set({ archivedAt: null }).where(eq(users.id, u.id));
   done();
@@ -116,16 +160,25 @@ export async function addSubject(fd: FormData) {
   const me = await requireAdmin();
   const name = str(fd, "name").slice(0, 100);
   if (!name) return;
-  const [dup] = await db.select({ id: subjects.id }).from(subjects).where(and(eq(subjects.schoolId, me.schoolId), sql`lower(${subjects.name}) = lower(${name})`));
+  const [dup] = await db
+    .select({ id: subjects.id })
+    .from(subjects)
+    .where(and(eq(subjects.schoolId, me.schoolId), sql`lower(${subjects.name}) = lower(${name})`));
   if (!dup) await db.insert(subjects).values({ schoolId: me.schoolId, name });
   done();
 }
 
-export async function addSubjectState(_: SubjectFormState, fd: FormData): Promise<SubjectFormState> {
+export async function addSubjectState(
+  _: SubjectFormState,
+  fd: FormData,
+): Promise<SubjectFormState> {
   const me = await requireAdmin();
   const name = str(fd, "name").slice(0, 100);
   if (!name) return { error: "Вкажіть назву предмета.", value: "", at: Date.now() };
-  const [dup] = await db.select({ id: subjects.id }).from(subjects).where(and(eq(subjects.schoolId, me.schoolId), sql`lower(${subjects.name}) = lower(${name})`));
+  const [dup] = await db
+    .select({ id: subjects.id })
+    .from(subjects)
+    .where(and(eq(subjects.schoolId, me.schoolId), sql`lower(${subjects.name}) = lower(${name})`));
   if (dup) return { error: "Такий предмет уже є.", value: name, at: Date.now() };
   await db.insert(subjects).values({ schoolId: me.schoolId, name });
   done();
@@ -148,7 +201,10 @@ export async function deleteSubject(fd: FormData) {
     )
     .returning({ id: subjects.id });
   if (deleted.length === 0) {
-    const [stillThere] = await db.select({ id: subjects.id }).from(subjects).where(and(eq(subjects.id, id), eq(subjects.schoolId, me.schoolId)));
+    const [stillThere] = await db
+      .select({ id: subjects.id })
+      .from(subjects)
+      .where(and(eq(subjects.id, id), eq(subjects.schoolId, me.schoolId)));
     if (stillThere) throw new Error("subject_used");
   }
   done();

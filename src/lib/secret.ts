@@ -2,7 +2,11 @@
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 
-const scryptAsync = promisify(scrypt) as (secret: string, salt: Buffer, len: number) => Promise<Buffer>;
+const scryptAsync = promisify(scrypt) as (
+  secret: string,
+  salt: Buffer,
+  len: number,
+) => Promise<Buffer>;
 
 /** Returns "salt.key", both base64url. */
 export async function hashSecret(secret: string): Promise<string> {

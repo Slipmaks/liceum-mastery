@@ -43,7 +43,9 @@ export function LoginForm() {
       <Button type="submit" disabled={pending} className="h-11 sm:h-9">
         {pending ? "Входжу…" : "Увійти"}
       </Button>
-      <p className="text-sm text-muted-foreground">Забули пароль? Зверніться до директора або заступника школи.</p>
+      <p className="text-sm text-muted-foreground">
+        Забули пароль? Зверніться до директора або заступника школи.
+      </p>
     </form>
   );
 }

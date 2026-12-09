@@ -33,18 +33,31 @@ export function ClassFields({
             maxLength={20}
             placeholder="9-А"
             value={controlled.name}
-            onChange={e => controlled.onChange({ name: e.target.value })}
+            onChange={(e) => controlled.onChange({ name: e.target.value })}
             aria-invalid={error || undefined}
           />
         ) : (
-          <Input id="class-name" name="name" required maxLength={20} placeholder="9-А" defaultValue={values?.name} aria-invalid={error || undefined} />
+          <Input
+            id="class-name"
+            name="name"
+            required
+            maxLength={20}
+            placeholder="9-А"
+            defaultValue={values?.name}
+            aria-invalid={error || undefined}
+          />
         )}
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="class-grade">Паралель</Label>
         {controlled ? (
-          <Select id="class-grade" name="grade" value={controlled.grade} onChange={e => controlled.onChange({ grade: e.target.value })}>
-            {Array.from({ length: 11 }, (_, i) => i + 1).map(g => (
+          <Select
+            id="class-grade"
+            name="grade"
+            value={controlled.grade}
+            onChange={(e) => controlled.onChange({ grade: e.target.value })}
+          >
+            {Array.from({ length: 11 }, (_, i) => i + 1).map((g) => (
               <option key={g} value={g}>
                 {g}
               </option>
@@ -52,7 +65,7 @@ export function ClassFields({
           </Select>
         ) : (
           <Select id="class-grade" name="grade" defaultValue={values?.grade ?? 9}>
-            {Array.from({ length: 11 }, (_, i) => i + 1).map(g => (
+            {Array.from({ length: 11 }, (_, i) => i + 1).map((g) => (
               <option key={g} value={g}>
                 {g}
               </option>
@@ -63,18 +76,27 @@ export function ClassFields({
       <div className="grid gap-1.5">
         <Label htmlFor="class-homeroom">Класний керівник</Label>
         {controlled ? (
-          <Select id="class-homeroom" name="homeroom" value={controlled.homeroom} onChange={e => controlled.onChange({ homeroom: e.target.value })}>
+          <Select
+            id="class-homeroom"
+            name="homeroom"
+            value={controlled.homeroom}
+            onChange={(e) => controlled.onChange({ homeroom: e.target.value })}
+          >
             <option value="">Не призначено</option>
-            {teachers.map(t => (
+            {teachers.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
               </option>
             ))}
           </Select>
         ) : (
-          <Select id="class-homeroom" name="homeroom" defaultValue={values?.homeroomTeacherId ?? ""}>
+          <Select
+            id="class-homeroom"
+            name="homeroom"
+            defaultValue={values?.homeroomTeacherId ?? ""}
+          >
             <option value="">Не призначено</option>
-            {teachers.map(t => (
+            {teachers.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
               </option>
