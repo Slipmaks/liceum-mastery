@@ -12,7 +12,11 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "node --env-file=.env src/db/seed.ts",
-    "check": "node src/lib/check.ts"
+    "check": "node src/lib/check.ts",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "lint:oxlint": "oxlint",
+    "lint:fix": "oxlint --fix"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.1",
@@ -35,8 +39,10 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   },
-  "packageManager": "pnpm@12.21.0"
+  "packageManager": "pnpm@12.28.0"
 }
