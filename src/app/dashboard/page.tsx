@@ -19,6 +19,7 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { Plus } from "lucide-react";
 import { createTest } from "./actions";
+import { ImportButton } from "./import-button";
 
 export const metadata: Metadata = { title: "Тести" };
 
@@ -135,13 +136,17 @@ async function Home() {
 
       <section className="flex flex-wrap items-center justify-between gap-3 border-t pt-8">
         <p className="text-sm text-muted-foreground">
-          Тест можна створити з нуля або зробити копію будь-якого тесту школи на його сторінці.
+          Тест можна створити з нуля, імпортувати з Excel за шаблоном або зробити копію будь-якого
+          тесту школи на його сторінці.
         </p>
-        <form action={createTest}>
-          <SubmitButton pendingLabel="Створюю…">
-            <Plus aria-hidden /> Новий тест
-          </SubmitButton>
-        </form>
+        <div className="flex flex-wrap items-start gap-2">
+          <ImportButton />
+          <form action={createTest}>
+            <SubmitButton pendingLabel="Створюю…">
+              <Plus aria-hidden /> Новий тест
+            </SubmitButton>
+          </form>
+        </div>
       </section>
 
       <TestTable title="Мої тести" tests={mine} empty="У вас ще немає тестів." />

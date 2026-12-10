@@ -298,7 +298,7 @@ export async function copyTest(fd: FormData) {
   redirect(`/dashboard/tests/${id}/edit`);
 }
 
-/** Excel import: the parsed file becomes the caller's draft. PRODUCT.md › Deferred. */
+/** Excel import: the parsed file becomes the caller's draft. PRODUCT.md › Tests. */
 export async function importTest(input: { title: string; questions: unknown }) {
   const me = await requireStaff();
 

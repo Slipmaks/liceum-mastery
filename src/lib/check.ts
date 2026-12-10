@@ -4,6 +4,9 @@ import { forStudent, grade12, isValidResponse, makeShuffle, scoreAnswer } from "
 import { hashSecret, verifySecret } from "./secret.ts";
 import { blankQuestion, nextId, parseDraft, problems } from "./draft.ts";
 import { normalizeClassCode, pluralUk, questionsLabel, studentsLabel } from "./format.ts";
+import { parseRows } from "./import.ts";
+import { readSheet } from "read-excel-file/node";
+import { fileURLToPath } from "node:url";
 
 const opts = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `o${i + 1}`, text: "" }));
 const one = { type: "one" as const, points: 1, data: { options: opts(4), correct: ["o2"] } };
@@ -163,6 +166,59 @@ assert.equal(
   ),
   "o5",
 );
+
+// Excel import: rows → questions; the shipped template must import as a ready test.
+const row = (type: string, q: string, opts: string[], key = "", pts: unknown = null) => [
+  type,
+  q,
+  ...opts,
+  ...Array(8 - opts.length).fill(null),
+  key,
+  pts,
+];
+const imp = parseRows([
+  ["Тип", "Питання"],
+  row("Одна", "2+2?", ["3", "4"], "б"),
+  row("many", "Парні?", ["1", "2", "3", "4"], "2, 4", "2,5"),
+  row("відповідність", "Столиці", ["Україна = Київ", "= Мадрид", "Польща = Варшава"]),
+  [],
+]);
+assert.ok("questions" in imp);
+assert.deepEqual(imp.questions[0].data, {
+  options: [
+    { id: "o1", text: "3" },
+    { id: "o2", text: "4" },
+  ],
+  correct: ["o2"],
+});
+assert.equal(imp.questions[0].points, 1, "empty points → the type's default");
+assert.deepEqual("correct" in imp.questions[1].data && imp.questions[1].data.correct, ["o2", "o4"]);
+assert.equal(imp.questions[1].points, 2.5, "decimal comma");
+assert.deepEqual(imp.questions[2].data, {
+  left: [
+    { id: "l1", text: "Україна" },
+    { id: "l2", text: "Польща" },
+  ],
+  right: [
+    { id: "r1", text: "Київ" },
+    { id: "r2", text: "Мадрид" },
+    { id: "r3", text: "Варшава" },
+  ],
+  pairs: { l1: "r1", l2: "r3" },
+});
+assert.deepEqual(parseRows([[], row("essay", "?", [])]), {
+  errors: ["Рядок 2: невідомий тип «essay»."],
+});
+assert.ok("errors" in parseRows([row("one", "?", ["a", "b"], "В")]), "key beyond the options");
+assert.ok("errors" in parseRows([row("match", "?", ["no equals sign"])]));
+assert.ok("errors" in parseRows([["Тип"]]), "no questions");
+const tpl = parseRows(
+  await readSheet(fileURLToPath(new URL("../../public/import-template.xlsx", import.meta.url))),
+);
+assert.ok("questions" in tpl && tpl.questions.length === 4);
+const tplDraft = parseDraft({ ...meta, questions: tpl.questions });
+assert.ok(tplDraft, "the server accepts the template");
+assert.deepEqual(problems(tplDraft), [], "every template question is ready");
 
 assert.equal(pluralUk(1, "учень", "учні", "учнів"), "учень");
 assert.equal(pluralUk(2, "учень", "учні", "учнів"), "учні");
