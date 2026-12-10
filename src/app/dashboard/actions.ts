@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   assignmentStudents,
@@ -276,40 +276,26 @@ export async function createTest() {
 /** «Зробити копію»: any school test becomes the caller's draft, questions included. It is how a locked test is changed. */
 export async function copyTest(fd: FormData) {
   const me = await requireStaff();
-  const [src] = await db
-    .select()
-    .from(tests)
-    .where(and(eq(tests.id, num(fd, "test")), eq(tests.schoolId, me.schoolId)));
-  if (!src) redirect("/dashboard");
-  const qs = await db
-    .select()
-    .from(questions)
-    .where(eq(questions.testId, src.id))
-    .orderBy(asc(questions.position));
-  const [t] = await db
-    .insert(tests)
-    .values({
-      schoolId: me.schoolId,
-      authorId: me.id,
-      subjectId: src.subjectId,
-      grade: src.grade,
-      topic: src.topic,
-      title: `${src.title} (копія)`,
-      timeLimitMin: src.timeLimitMin,
-    })
-    .returning({ id: tests.id });
-  if (qs.length)
-    await db.insert(questions).values(
-      qs.map((q) => ({
-        testId: t.id,
-        position: q.position,
-        type: q.type,
-        prompt: q.prompt,
-        points: q.points,
-        data: q.data,
-      })),
-    );
-  redirect(`/dashboard/tests/${t.id}/edit`);
+  const testId = num(fd, "test");
+
+  const res = await db.execute<{ id: number }>(sql`
+      WITH copyid AS 
+      (INSERT INTO tests (school_id, author_id, subject_id, grade, topic, title, time_limit_min)
+      SELECT school_id, ${me.id}, subject_id, grade, topic, title || ' (копія)', time_limit_min
+      FROM tests WHERE id = ${testId} AND school_id = ${me.schoolId}
+      RETURNING id),
+      copied_questions AS 
+      (INSERT INTO questions (test_id, position, prompt, type, points, data)
+      SELECT c.id, q.position, q.prompt, q.type, q.points, q.data
+      FROM questions q, copyid c WHERE q.test_id = ${testId})
+      SELECT id FROM copyid
+    `);
+
+  const id = res.rows[0]?.id;
+
+  if (!id) redirect("/dashboard");
+
+  redirect(`/dashboard/tests/${id}/edit`);
 }
 
 /** Builder autosave. Only the author's own draft; the questions are replaced as a whole in one transaction. */
