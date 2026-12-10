@@ -298,6 +298,49 @@ export async function copyTest(fd: FormData) {
   redirect(`/dashboard/tests/${id}/edit`);
 }
 
+/** Excel import: the parsed file becomes the caller's draft. PRODUCT.md › Deferred. */
+export async function importTest(input: { title: string; questions: unknown }) {
+  const me = await requireStaff();
+
+  const [subject] = await schoolSubjects(me.schoolId);
+  if (!subject) redirect("/dashboard");
+
+  const draft = parseDraft({
+    title: input.title,
+    topic: "",
+    subjectId: subject.id,
+    grade: 9,
+    timeLimitMin: 20,
+    questions: input.questions,
+  });
+
+  if (!draft) return { ok: false };
+
+  const res = await db.execute<{ id: number }>(sql`
+    WITH new_test AS
+    (INSERT INTO
+      tests (school_id, author_id, subject_id, grade, topic, title, time_limit_min)
+    VALUES 
+      (${me.schoolId}, ${me.id}, ${draft.subjectId}, ${draft.grade}, ${draft.topic}, ${draft.title}, ${draft.timeLimitMin})
+    RETURNING id), 
+    imported_questions AS
+    (INSERT INTO
+      questions (test_id, position, prompt, type, points, data)
+    SELECT
+      c.id, (j.n - 1), j.el->>'prompt', (j.el->>'type')::question_type, (j.el->>'points')::real, j.el->'data'
+    FROM jsonb_array_elements(${JSON.stringify(draft.questions)}::jsonb) 
+      WITH ORDINALITY AS j(el, n), new_test c)
+    SELECT id
+    FROM new_test
+    `);
+
+  const id = res.rows[0]?.id;
+
+  if (!id) redirect("/dashboard");
+
+  redirect(`/dashboard/tests/${id}/edit`);
+}
+
 /** Builder autosave. Only the author's own draft; the questions are replaced as a whole in one transaction. */
 export async function saveDraft(testId: number, input: unknown): Promise<{ ok: boolean }> {
   const me = await requireStaff();
