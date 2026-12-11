@@ -1,4 +1,4 @@
-// Report: students × questions (PRODUCT.md › Teacher views). Exports to CSV next door.
+// Report: students × questions (PRODUCT.md › Teacher views). Exports to .xlsx next door.
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -63,8 +63,8 @@ async function Report({ params }: Pick<PageProps<"/dashboard/assignments/[id]/re
             </Button>
           )}
           <Button asChild variant="outline">
-            <a href={`/dashboard/assignments/${a.id}/csv`} download>
-              <Download aria-hidden /> CSV
+            <a href={`/dashboard/assignments/${a.id}/xlsx`} download>
+              <Download aria-hidden /> Excel
             </a>
           </Button>
         </div>
