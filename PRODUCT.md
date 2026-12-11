@@ -63,6 +63,7 @@ Directors and deputies enter a teacher's email and get an **invite link valid fo
 - On first login a student enters the class code, picks their name from the roster and sets a PIN of 4 digits. On later logins they pick their name and enter the PIN.
 - After 5 wrong PINs the student is locked out for 15 minutes. If a PIN is lost, the homeroom teacher resets it; the reset also lifts a lockout and ends the student's sessions.
 - Students are added to a class as a list of names, one per line. A class code is 6 characters without look-alikes (no 0/O, 1/I/L), generated when the class is created. Class names are unique within a school.
+- Active student names are unique within a class, case-insensitive (a database index), because a student logs in by picking their name. A name already in the class is skipped and the teacher is told which ones; a move or restore that would create a namesake is refused. An archived student does not block a new one with the same name.
 - A student who leaves is **archived, never deleted**, so their attempts stay. A student who changes class is moved, and each attempt keeps a snapshot of the `class_id` it started in.
 
 ## Tests

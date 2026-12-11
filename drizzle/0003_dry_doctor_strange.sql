@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "students_class_name" ON "students" USING btree ("class_id",lower("name")) WHERE "students"."archived_at" is null;

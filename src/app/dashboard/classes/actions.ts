@@ -126,14 +126,13 @@ export async function addStudentsState(
   const c = await getClass(num(fd, "class"), me);
   if (!c) redirect("/dashboard/classes");
   const raw = String(fd.get("names") ?? "");
-  const unique = [
-    ...new Set(
-      raw
-        .split("\n")
-        .map((n) => n.trim().replace(/\s+/g, " ").slice(0, 100))
-        .filter(Boolean),
-    ),
-  ];
+  // Case-insensitive, like the students_class_name index: «Петров Сергій» and «петров сергій» are one student.
+  const byKey = new Map<string, string>();
+  for (const line of raw.split("\n")) {
+    const name = line.trim().replace(/\s+/g, " ").slice(0, 100);
+    if (name && !byKey.has(name.toLowerCase())) byKey.set(name.toLowerCase(), name);
+  }
+  const unique = [...byKey.values()];
   if (unique.length === 0)
     return { error: "Введіть хоча б одне ім’я.", value: raw, at: Date.now() };
   if (unique.length > 60)
@@ -142,12 +141,20 @@ export async function addStudentsState(
       value: raw,
       at: Date.now(),
     };
-  await db
+  // The index skips a name an active student of the class already has, even one added a moment ago in another tab.
+  const added = await db
     .insert(students)
-    .values(unique.map((name) => ({ name, schoolId: c.schoolId, classId: c.id })));
+    .values(unique.map((name) => ({ name, schoolId: c.schoolId, classId: c.id })))
+    .onConflictDoNothing()
+    .returning({ name: students.name });
+  const addedKeys = new Set(added.map((s) => s.name.toLowerCase()));
+  const skipped = unique.filter((n) => !addedKeys.has(n.toLowerCase()));
   revalidatePath(`/dashboard/classes/${c.id}`);
   revalidatePath("/dashboard/classes");
-  return { ok: true, message: `Додано учнів: ${unique.length}.`, value: "", at: Date.now() };
+  const message =
+    `Додано учнів: ${added.length}.` +
+    (skipped.length ? ` Вже є в класі, пропущено: ${skipped.join(", ")}.` : "");
+  return { ok: true, message, value: "", at: Date.now() };
 }
 
 export async function createClass(fd: FormData) {
@@ -175,26 +182,6 @@ export async function updateClass(fd: FormData) {
   const fields = await classFields(fd, me);
   if (fields && !(await nameTaken(me.schoolId, fields.name, c.id)))
     await db.update(classes).set(fields).where(eq(classes.id, c.id));
-  revalidatePath(`/dashboard/classes/${c.id}`);
-}
-
-/** «Додати учнів»: one name per line. A student sets their PIN on first login. */
-export async function addStudents(fd: FormData) {
-  const me = await requireStaff();
-  const c = await getClass(num(fd, "class"), me);
-  if (!c) redirect("/dashboard/classes");
-  const names = [
-    ...new Set(
-      str(fd, "names")
-        .split("\n")
-        .map((n) => n.trim().replace(/\s+/g, " ").slice(0, 100))
-        .filter(Boolean),
-    ),
-  ].slice(0, 60);
-  if (names.length)
-    await db
-      .insert(students)
-      .values(names.map((name) => ({ name, schoolId: c.schoolId, classId: c.id })));
   revalidatePath(`/dashboard/classes/${c.id}`);
 }
 
@@ -230,8 +217,14 @@ export async function moveStudent(fd: FormData) {
     .select({ id: classes.id })
     .from(classes)
     .where(and(eq(classes.id, num(fd, "to")), eq(classes.schoolId, me.schoolId)));
-  if (target && target.id !== c.id)
-    await db.update(students).set({ classId: target.id }).where(eq(students.id, s.id));
+  if (target && target.id !== c.id) {
+    const moved = await db
+      .update(students)
+      .set({ classId: target.id })
+      .where(and(eq(students.id, s.id), noActiveNamesake(target.id, s.name)))
+      .returning({ id: students.id });
+    if (!moved.length) return { error: `У тому класі вже є учень «${s.name}».` };
+  }
   revalidatePath(`/dashboard/classes/${c.id}`);
 }
 
@@ -250,9 +243,27 @@ export async function archiveStudent(fd: FormData) {
 
 export async function restoreStudent(fd: FormData) {
   const { s, c } = await managedStudent(fd);
-  await db
+  const restored = await db
     .update(students)
     .set({ archivedAt: null })
-    .where(and(eq(students.id, s.id), isNotNull(students.archivedAt)));
+    .where(
+      and(
+        eq(students.id, s.id),
+        isNotNull(students.archivedAt),
+        noActiveNamesake(s.classId, s.name),
+      ),
+    )
+    .returning({ id: students.id });
+  if (!restored.length && s.archivedAt)
+    return { error: `У класі вже є учень «${s.name}». Спершу перенесіть його в архів.` };
   revalidatePath(`/dashboard/classes/${c.id}`);
+}
+
+/**
+ * No active student of the class has this name (students_class_name index). Checked in the update so the usual
+ * case gets a message; a namesake added in the same instant still hits the index, and the form reports a failure.
+ */
+function noActiveNamesake(classId: number, name: string) {
+  return sql`not exists (select 1 from ${students} o where o.class_id = ${classId}
+    and lower(o.name) = lower(${name}) and o.archived_at is null)`;
 }

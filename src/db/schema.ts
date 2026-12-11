@@ -109,7 +109,13 @@ export const students = pgTable(
     archivedAt: at(),
     createdAt: createdAt(),
   },
-  (t) => [index("students_class").on(t.classId)],
+  (t) => [
+    index("students_class").on(t.classId),
+    // A student logs in by picking their name, so two active namesakes in a class could take each other's account.
+    uniqueIndex("students_class_name")
+      .on(t.classId, sql`lower(${t.name})`)
+      .where(sql`${t.archivedAt} is null`),
+  ],
 );
 
 /** id is the SHA-256 of the cookie token; the token itself is never stored. Exactly one owner. */
