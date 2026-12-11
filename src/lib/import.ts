@@ -91,3 +91,22 @@ export function parseRows(rows: unknown[][]): Imported {
   if (!questions.length && !errors.length) errors.push("У файлі немає жодного питання.");
   return errors.length ? { errors } : { questions };
 }
+
+/**
+ * Roster import: sheet rows → student names, one per row. Text cells of a row are joined, so «Прізвище | Ім’я» columns
+ * work too; numbers (a «№» column) and dates are skipped. A first row that names the columns is a header.
+ * The names then go through «Додати учнів», which trims, dedupes and limits them on the server.
+ */
+export function parseRoster(rows: unknown[][]): { names: string[] } | { errors: string[] } {
+  const names = rows
+    .map((row) =>
+      row
+        .filter((c): c is string => typeof c === "string")
+        .map((c) => c.trim())
+        .filter(Boolean)
+        .join(" "),
+    )
+    .filter(Boolean);
+  if (names.length && /прізвище|ім[’'ʼ`]?я|піб|учень/i.test(names[0])) names.shift();
+  return names.length ? { names } : { errors: ["У файлі немає жодного імені."] };
+}

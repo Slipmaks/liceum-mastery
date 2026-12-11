@@ -4,7 +4,7 @@ import { forStudent, grade12, isValidResponse, makeShuffle, scoreAnswer } from "
 import { hashSecret, verifySecret } from "./secret.ts";
 import { blankQuestion, nextId, parseDraft, problems } from "./draft.ts";
 import { normalizeClassCode, pluralUk, questionsLabel, studentsLabel } from "./format.ts";
-import { parseRows } from "./import.ts";
+import { parseRoster, parseRows } from "./import.ts";
 import { readSheet } from "read-excel-file/node";
 import { fileURLToPath } from "node:url";
 
@@ -219,6 +219,26 @@ assert.ok("questions" in tpl && tpl.questions.length === 4);
 const tplDraft = parseDraft({ ...meta, questions: tpl.questions });
 assert.ok(tplDraft, "the server accepts the template");
 assert.deepEqual(problems(tplDraft), [], "every template question is ready");
+
+// Roster import: one name per row, text cells joined, «№» and dates skipped, a header row dropped.
+assert.deepEqual(
+  parseRoster([
+    ["№", "Прізвище", "Ім’я"],
+    [1, " Бондаренко ", "Аліна"],
+    [],
+    [2, "Васильченко Максим", new Date(2011, 0, 1)],
+  ]),
+  { names: ["Бондаренко Аліна", "Васильченко Максим"] },
+);
+assert.deepEqual(parseRoster([["Петренко Іван"]]), { names: ["Петренко Іван"] }, "no header");
+assert.ok("errors" in parseRoster([["ПІБ"], [1]]), "no names");
+assert.deepEqual(
+  parseRoster(
+    await readSheet(fileURLToPath(new URL("../../public/roster-template.xlsx", import.meta.url))),
+  ),
+  { names: ["Бондаренко Аліна", "Васильченко Максим", "Гнатюк Олена"] },
+  "the shipped roster template",
+);
 
 assert.equal(pluralUk(1, "учень", "учні", "учнів"), "учень");
 assert.equal(pluralUk(2, "учень", "учні", "учнів"), "учні");
