@@ -92,6 +92,7 @@ Directors and deputies enter a teacher's email and get an **invite link valid fo
   - One row per question, first sheet: `Тип · Питання · Варіант 1…8 · Правильна · Бали`. The type is `одна`, `кілька`, `відповідність` or `послідовність` (or `one`, `many`, `match`, `order`). «Правильна» names options by letter (А–Ж) or number, e.g. `Б, Г`. `match` options are written as `ліве = праве`, an extra right item as `= праве`; `order` options in the correct order. Empty «Бали» takes the type's default.
   - The test title is the file name. Subject, grade and time limit start at the same defaults as «Новий тест» and are set in the builder.
   - The test and its questions are inserted in one SQL statement, so a failed import leaves nothing behind.
+- **Code in questions.** A prompt may hold code between ``` lines: a monospace block that keeps line breaks and indentation. `Backticks` mark inline code in a prompt or an item. Other text keeps its line breaks too. The builder says this under each prompt.
 - **No images.** LaTeX via KaTeX is deferred until a subject needs it.
 
 ## Assignments

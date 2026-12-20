@@ -22,6 +22,7 @@ import { getAssignment, pts } from "@/lib/staff";
 import { answerLines, correctResponse, grade12, type AnswerResponse } from "@/lib/questions";
 import { dayTime, hhmm } from "@/lib/format";
 import { FormStatus } from "@/components/form-error";
+import { PromptText } from "@/components/code-text";
 import { SubmitButton } from "@/components/submit-button";
 import { unlockAttempt } from "../../actions";
 import { ActionForm } from "@/components/action-form";
@@ -228,7 +229,7 @@ async function Attempt({ params }: Pick<PageProps<"/dashboard/attempts/[id]">, "
               <li key={q.id} className="grid gap-2 rounded-lg border bg-card p-4 text-sm">
                 <div className="flex items-baseline justify-between gap-4">
                   <p className="font-medium text-pretty">
-                    {i + 1}. {q.prompt}
+                    {i + 1}. <PromptText text={q.prompt} />
                   </p>
                   <span
                     className={

@@ -26,6 +26,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/form-error";
 import { SheetStrip, type CellState } from "@/components/sheet-strip";
+import { CodeText, PromptText } from "@/components/code-text";
 import { cn } from "@/lib/utils";
 import type { AnswerResponse, StudentQuestion } from "@/lib/questions";
 import type { AttemptState, LockReason } from "@/lib/attempt";
@@ -487,7 +488,9 @@ export function TestScreen({
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 pt-5 pb-8">
-        <h1 className="text-lg leading-relaxed font-medium text-pretty">{question.prompt}</h1>
+        <h1 className="text-lg leading-relaxed font-medium text-pretty">
+          <PromptText text={question.prompt} />
+        </h1>
         {HINT[question.type] && (
           <p className="mt-1 text-sm text-muted-foreground">{HINT[question.type]}</p>
         )}
@@ -796,7 +799,9 @@ function Choices({
             onChange={() => (many ? toggle(o.id) : onChange([o.id]))}
           />
           <span className={cn(mark, inked, "size-8 text-sm")}>{LETTERS[i]}</span>
-          <span className="text-base leading-snug">{o.text}</span>
+          <span className="text-base leading-snug">
+            <CodeText text={o.text} />
+          </span>
         </label>
       ))}
     </fieldset>
@@ -850,7 +855,7 @@ function Match({
           {question.left.map((l, i) => (
             <li key={l.id} className="flex gap-2.5">
               <span className="w-5 shrink-0 font-semibold tabular-nums">{i + 1}</span>
-              {l.text}
+              <CodeText text={l.text} />
             </li>
           ))}
         </ol>
@@ -858,7 +863,7 @@ function Match({
           {question.right.map((r, j) => (
             <li key={r.id} className="flex gap-2.5">
               <span className="w-5 shrink-0 font-semibold">{LETTERS[j]}</span>
-              {r.text}
+              <CodeText text={r.text} />
             </li>
           ))}
         </ul>
@@ -872,12 +877,17 @@ function Match({
         {currentLeft && (
           <div className="grid gap-0.5 rounded-md border bg-sheet px-3 py-2 text-sm sm:hidden">
             <p className="font-medium tabular-nums">
-              {activeRow + 1}. {currentLeft.text}
+              {activeRow + 1}. <CodeText text={currentLeft.text} />
             </p>
             <p className={currentRightIdx >= 0 ? "text-foreground" : "text-muted-foreground"}>
-              {currentRightIdx >= 0
-                ? `→ ${LETTERS[currentRightIdx]}. ${question.right[currentRightIdx].text}`
-                : "Оберіть літеру А–" + LETTERS[question.right.length - 1]}
+              {currentRightIdx >= 0 ? (
+                <>
+                  → {LETTERS[currentRightIdx]}.{" "}
+                  <CodeText text={question.right[currentRightIdx].text} />
+                </>
+              ) : (
+                "Оберіть літеру А–" + LETTERS[question.right.length - 1]
+              )}
             </p>
           </div>
         )}
@@ -1019,7 +1029,9 @@ function Order({
             >
               {pos + 1}
             </span>
-            <span className="flex-1 text-base leading-snug">{text.get(id)}</span>
+            <span className="flex-1 text-base leading-snug">
+              <CodeText text={text.get(id) ?? ""} />
+            </span>
             <Button
               ref={(el) => {
                 if (el) btnRefs.current.set(`${id}:up`, el);

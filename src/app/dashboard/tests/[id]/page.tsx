@@ -13,6 +13,7 @@ import { answerLines, correctResponse } from "@/lib/questions";
 import { problems, TYPE_LABEL } from "@/lib/draft";
 import { dayTime, questionsLabel } from "@/lib/format";
 import { Button } from "@/components/ui/button";
+import { CodeText, PromptText } from "@/components/code-text";
 import { SubmitButton } from "@/components/submit-button";
 import { Copy, Eye, Pencil, Trash2 } from "lucide-react";
 import { copyTest, deleteDraft } from "../../actions";
@@ -218,7 +219,9 @@ async function Test({ params, searchParams }: PageProps<"/dashboard/tests/[id]">
                 <p className="text-sm text-muted-foreground tabular-nums">
                   {i + 1}. {TYPE_LABEL[q.type]} · {q.points} б.
                 </p>
-                <p className="font-medium text-pretty">{q.prompt}</p>
+                <p className="font-medium text-pretty">
+                  <PromptText text={q.prompt} />
+                </p>
                 <ul className="grid gap-1 text-sm">
                   {"options" in q.data
                     ? q.data.options.map((o) => (
@@ -229,7 +232,7 @@ async function Test({ params, searchParams }: PageProps<"/dashboard/tests/[id]">
                           }
                         >
                           {correct.includes(o.id) ? "✓ " : "· "}
-                          {o.text}
+                          <CodeText text={o.text} />
                         </li>
                       ))
                     : answerLines(q.data, correctResponse(q.data)).map((line) => (

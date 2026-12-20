@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import { forStudent, grade12, isValidResponse, makeShuffle, scoreAnswer } from "./questions.ts";
 import { hashSecret, verifySecret } from "./secret.ts";
 import { blankQuestion, nextId, parseDraft, problems } from "./draft.ts";
-import { normalizeClassCode, pluralUk, questionsLabel, studentsLabel } from "./format.ts";
+import {
+  codeBlocks,
+  inlineCode,
+  normalizeClassCode,
+  pluralUk,
+  questionsLabel,
+  studentsLabel,
+} from "./format.ts";
 import { parseRoster, parseRows } from "./import.ts";
 import { readSheet } from "read-excel-file/node";
 import { fileURLToPath } from "node:url";
@@ -250,5 +257,19 @@ assert.equal(questionsLabel(12), "12 питань");
 assert.equal(studentsLabel(10), "10 учнів");
 assert.equal(normalizeClassCode(" l1-9а "), "L1-9A");
 assert.equal(normalizeClassCode("авсенікмортх"), "ABCEHIKMOPTX");
+assert.deepEqual(codeBlocks("Що виведе?\n```python\nfor i in range(2):\n    print(i)\n```"), [
+  { code: false, text: "Що виведе?" },
+  { code: true, text: "for i in range(2):\n    print(i)" },
+]);
+assert.deepEqual(codeBlocks("```\nx = 1\n```\nЩо в x?"), [
+  { code: true, text: "x = 1" },
+  { code: false, text: "Що в x?" },
+]);
+assert.deepEqual(codeBlocks("Без коду"), [{ code: false, text: "Без коду" }]);
+assert.deepEqual(inlineCode("Метод `append` додає"), [
+  { code: false, text: "Метод " },
+  { code: true, text: "append" },
+  { code: false, text: " додає" },
+]);
 
 console.log("ok");

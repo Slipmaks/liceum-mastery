@@ -373,6 +373,10 @@ export function Builder({
                 onChange={(e) => editQ(q.key, (x) => ({ ...x, prompt: e.target.value }))}
                 className="w-full rounded-md border border-input bg-transparent px-2.5 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
               />
+              <p className="text-xs text-muted-foreground">
+                Код пишіть окремим блоком між рядками ``` або в рядку між `…` (так само у
+                варіантах).
+              </p>
               <QuestionBody q={q} n={i + 1} onChange={(fn) => editQ(q.key, fn)} />
               {issues.length > 0 && (
                 <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">

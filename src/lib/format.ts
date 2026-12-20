@@ -51,3 +51,25 @@ export function normalizeClassCode(raw: string): string {
     .toUpperCase()
     .replace(/[АВСЕНІКМОРТХ]/g, (ch) => CYRILLIC_LOOKALIKES[ch] ?? ch);
 }
+
+export type TextPart = { code: boolean; text: string };
+
+/** Question text: ``` fences mark code blocks (the odd parts). A `python` / `py` tag after the opening fence is dropped. */
+export function codeBlocks(text: string): TextPart[] {
+  return text
+    .split("```")
+    .map((part, i) =>
+      i % 2
+        ? { code: true, text: part.replace(/^(python|py)?\r?\n/, "").replace(/\r?\n$/, "") }
+        : { code: false, text: part.replace(/^(\r?\n)+|(\r?\n)+$/g, "") },
+    )
+    .filter((p) => p.text !== "");
+}
+
+/** Option text: `backticks` mark inline code (the odd parts). */
+export function inlineCode(text: string): TextPart[] {
+  return text
+    .split("`")
+    .map((t, i) => ({ code: i % 2 === 1, text: t }))
+    .filter((p) => p.text !== "");
+}

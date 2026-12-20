@@ -43,3 +43,8 @@ next-env.d.ts
 
 # impeccable screenshots
 /.impeccable/review/
+
+./docs/*
+
+# task specs for agents, kept local
+/docs/tasks/
