@@ -82,39 +82,6 @@ export async function loginStudent(_: FormState, fd: FormData): Promise<FormStat
   redirect("/student");
 }
 
-// Demo only: Ліцей 1 accounts from `pnpm db:seed`. Without the seed data these buttons do nothing.
-const DEMO_STAFF: Record<string, string> = {
-  director: "director@lyceum1.demo",
-  deputy: "deputy@lyceum1.demo",
-  homeroom: "boiko@lyceum1.demo",
-  teacher: "savchuk@lyceum1.demo",
-};
-
-export async function quickLogin(_: FormState, fd: FormData): Promise<FormState> {
-  const role = str(fd, "role");
-  if (role === "student") {
-    const [s] = await db
-      .select({ id: students.id })
-      .from(students)
-      .innerJoin(classes, eq(classes.id, students.classId))
-      .where(and(eq(classes.code, "L1-9A"), eq(students.name, "Бондаренко Аліна")));
-    if (!s) return { error: "Демо-дані не знайдено." };
-    const error = await startStudentSession(s.id);
-    if (error) return { error };
-    redirect("/student");
-  }
-  const email = Object.hasOwn(DEMO_STAFF, role) ? DEMO_STAFF[role] : null;
-  const [u] = email
-    ? await db
-        .select({ id: users.id })
-        .from(users)
-        .where(and(eq(users.email, email), isNull(users.archivedAt)))
-    : [];
-  if (!u) return { error: "Демо-дані не знайдено." };
-  await createSession({ userId: u.id });
-  redirect("/dashboard");
-}
-
 export async function logout() {
   await destroySession();
   redirect("/");

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { QuickLogin } from "./quick-login";
 
 const BRAND_CELLS = [true, false, true, false];
 
@@ -31,7 +30,6 @@ export default function Home() {
           <Link href="/login">Я вчитель</Link>
         </Button>
       </div>
-      <QuickLogin />
     </main>
   );
 }

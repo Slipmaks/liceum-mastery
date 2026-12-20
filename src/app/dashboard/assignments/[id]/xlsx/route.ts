@@ -5,7 +5,10 @@ import { buildReport, getAssignment, pts } from "@/lib/staff";
 
 const bold = (value: string): Cell => ({ value, fontWeight: "bold" });
 
-export async function GET(_: Request, { params }: RouteContext<"/dashboard/assignments/[id]/xlsx">) {
+export async function GET(
+  _: Request,
+  { params }: RouteContext<"/dashboard/assignments/[id]/xlsx">,
+) {
   const me = await requireStaff();
   const a = await getAssignment(Number((await params).id), me);
   if (!a) return new Response(null, { status: 404 });

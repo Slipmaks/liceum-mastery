@@ -11,6 +11,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:migrate:prod": "node --env-file=.env.production.local node_modules/drizzle-kit/bin.cjs migrate",
     "db:seed": "node --env-file=.env src/db/seed.ts",
     "check": "node src/lib/check.ts",
     "fmt": "oxfmt",

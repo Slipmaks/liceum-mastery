@@ -2,7 +2,7 @@
 
 A web platform where students in Ukrainian schools take teacher-made tests in NMT format. It also gives teachers a shared bank of study materials. This document records every decision taken in the design interview. Every item here is settled. To change one, edit it here first.
 
-Status: **demo**. It runs on free tiers only. One school is a playground and the second proves that schools are isolated from each other.
+Status: **pilot**. Production is for real schools only and gets no seed data; it still runs on free tiers only. The dev database holds the seed data (see [Dev data](#dev-data)).
 
 ## Stack
 
@@ -211,10 +211,12 @@ materials      id, school_id, author_id, subject_id, grade, topic, type, title, 
 
 A student may start an attempt while `attempts for (assignment, student)` < 1 + `retake_grants for (assignment, student)`.
 
-## Demo data
+## Dev data
 
-- **Ліцей 1** (playground): a director, a deputy, 2 teachers (one is the homeroom teacher of 9-А), 2 classes of 8–10 students, and 3 tests covering all 4 question types. One test already has results, to show the report, and another is open to 9-А right now, so the student quick login has a test to take. The home page has quick-login buttons for each role. They log in only as the seeded Ліцей 1 accounts, so without the seed they do nothing. Every seeded user has the password `demo1234`, every seeded student the PIN `1234`.
-- **Ліцей 2**: a director and one teacher, with normal login. It exists to show that schools cannot see each other.
+`pnpm db:seed` wipes the database and fills it with the data below. It is for the dev database only: it refuses to run when any user's email does not end in `.demo`, so it cannot wipe real accounts. Production gets no seed; real schools are added by the super-admin.
+
+- **Ліцей 1** (playground): a director, a deputy, 2 teachers (one is the homeroom teacher of 9-А), 2 classes of 8–10 students, and 3 tests covering all 4 question types. One test already has results, to show the report, and another is open to 9-А right now. Every seeded user has the password `demo1234`, every seeded student the PIN `1234`.
+- **Ліцей 2**: a director and one teacher. It exists to show that schools cannot see each other.
 
 ## Deferred, and why
 

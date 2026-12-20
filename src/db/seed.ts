@@ -1,4 +1,4 @@
-// Resets the database to the demo data in PRODUCT.md › Demo data. WIPES EVERY TABLE first.
+// Resets the dev database to the data in PRODUCT.md › Dev data. WIPES EVERY TABLE first; refuses if any user is not a `.demo` account.
 // Run: pnpm db:seed
 import { sql } from "drizzle-orm";
 import { db } from "./index.ts";
@@ -359,6 +359,17 @@ function respond(q: Q, ok: boolean): AnswerResponse {
 }
 
 // ---- seed ----
+
+// Never wipe a database with real accounts: only `.demo` users may be lost.
+const [real] = await db
+  .select({ id: t.users.id })
+  .from(t.users)
+  .where(sql`${t.users.email} not like '%.demo'`)
+  .limit(1);
+if (real) {
+  console.error("Refusing to seed: this database has non-demo users.");
+  process.exit(1);
+}
 
 await db.execute(sql`truncate schools restart identity cascade`);
 

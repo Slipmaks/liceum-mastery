@@ -1,6 +1,6 @@
 # Liceum Mastery
 
-A test-taking platform for Ukrainian schools: NMT-format tests, school / class / student roles, anti-cheat, a materials bank. It is a demo on free tiers.
+A test-taking platform for Ukrainian schools: NMT-format tests, school / class / student roles, anti-cheat, a materials bank. It is in a pilot on free tiers.
 
 Read `PRODUCT.md` before any change. It holds every settled decision: stack, roles and permissions, data model, anti-cheat, demo scope and what is deferred. A change to a decision goes into `PRODUCT.md` in the same change.
 
@@ -11,6 +11,7 @@ Read `PRODUCT.md` before any change. It holds every settled decision: stack, rol
 
 - `cp .env.example .env` and put a Neon connection string there. Use a separate Neon branch for local dev. The `neon-http` driver talks only to Neon, not to a plain local Postgres.
 - After a schema change in `src/db/schema.ts`, run `pnpm db:generate` and commit the new file in `drizzle/`. `pnpm db:migrate` applies it.
+- Production: put its connection string in `.env.production.local` (gitignored). `pnpm db:migrate:prod` applies migrations there. Never run `pnpm db:seed` against production; it refuses anyway once real users exist.
 - Check with `pnpm typecheck`, `pnpm lint` and `pnpm build`.
 
 <!-- BEGIN:nextjs-agent-rules -->
