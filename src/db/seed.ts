@@ -5,27 +5,11 @@ import { db } from "./index.ts";
 import * as t from "./schema.ts";
 import type { AttemptEventType, QuestionData } from "./schema.ts";
 import { hashSecret } from "../lib/secret.ts";
+import { STANDARD_SUBJECTS } from "./subjects.ts";
 import { makeShuffle, scoreAnswer, type AnswerResponse } from "../lib/questions.ts";
 
 const PASSWORD = "demo1234";
 const PIN = "1234";
-
-const SUBJECTS = [
-  "Українська мова",
-  "Українська література",
-  "Зарубіжна література",
-  "Англійська мова",
-  "Алгебра",
-  "Геометрія",
-  "Математика",
-  "Історія України",
-  "Всесвітня історія",
-  "Географія",
-  "Біологія",
-  "Хімія",
-  "Фізика",
-  "Інформатика",
-];
 
 // Deterministic randomness, so every reseed gives the same report.
 let seed = 42;
@@ -271,7 +255,7 @@ async function createSchool(name: string) {
   const [school] = await db.insert(t.schools).values({ name }).returning();
   const rows = await db
     .insert(t.subjects)
-    .values(SUBJECTS.map((s) => ({ schoolId: school.id, name: s })))
+    .values(STANDARD_SUBJECTS.map((s) => ({ schoolId: school.id, name: s })))
     .returning();
   return { id: school.id, subject: Object.fromEntries(rows.map((s) => [s.name, s.id])) };
 }

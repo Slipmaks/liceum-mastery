@@ -20,7 +20,7 @@ UI text is Ukrainian. Student screens are designed for phones first and teacher 
 
 - There are many schools and no subdomains. Every school-owned row carries `school_id`, and every query filters by the `school_id` of the session.
 - A teacher's email identifies their school. A class code is unique across the whole system, so the code alone identifies the school for a student.
-- **The super-admin (the developer) creates schools and their directors by script.** There is no public sign-up and no super-admin UI.
+- **The super-admin (the developer) creates schools and their directors by script**: `pnpm db:add-school:prod "<school>" <email> "<full name>"` adds the school with the standard subjects and its director, and prints the director's generated password once. There is no public sign-up and no super-admin UI.
 
 ## People and permissions
 

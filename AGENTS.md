@@ -11,7 +11,7 @@ Read `PRODUCT.md` before any change. It holds every settled decision: stack, rol
 
 - `cp .env.example .env` and put a Neon connection string there. Use a separate Neon branch for local dev. The `neon-http` driver talks only to Neon, not to a plain local Postgres.
 - After a schema change in `src/db/schema.ts`, run `pnpm db:generate` and commit the new file in `drizzle/`. `pnpm db:migrate` applies it.
-- Production: put its connection string in `.env.production.local` (gitignored). `pnpm db:migrate:prod` applies migrations there. Never run `pnpm db:seed` against production; it refuses anyway once real users exist.
+- Production: put its connection string in `.env.prod` (gitignored; not `.env.production.local`, which `next build` and `next start` would load). `pnpm db:migrate:prod` applies migrations there. Never run `pnpm db:seed` against production; it refuses anyway once real users exist. `pnpm db:add-school:prod "<school>" <email> "<full name>"` adds a school and its director.
 - Check with `pnpm typecheck`, `pnpm lint` and `pnpm build`.
 
 <!-- BEGIN:nextjs-agent-rules -->
